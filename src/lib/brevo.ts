@@ -275,8 +275,8 @@ export async function sendEventReminderEmail({
     <div style="color: rgba(255,255,255,0.85); font-size: 13px; margin-top: 4px;">TORONTO IT COMMUNITY</div>
   </div>
   <div style="padding: 32px 24px;">
-    <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">See you tomorrow — ${eventTitle}!</h2>
-    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${toName}, your event is tomorrow. Here are the details:</p>
+    <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">See you soon — ${eventTitle}!</h2>
+    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${toName}, your event is coming up. Here are the details:</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📅 ${eventDate}</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📍 ${eventLocation}</p>
     ${guestBlock}
@@ -290,7 +290,7 @@ export async function sendEventReminderEmail({
   </div>
 </div>`;
 
-  await sendBrevoEmail(`Tomorrow: ${eventTitle}`, [{ email: toEmail, name: toName }], html);
+  await sendBrevoEmail(`Reminder: ${eventTitle}`, [{ email: toEmail, name: toName }], html);
 }
 
 export async function sendWaitlistPromotedEmail({

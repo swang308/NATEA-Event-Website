@@ -156,6 +156,7 @@ export async function sendPaymentConfirmedEmail({
   eventUrl,
   totalCents,
   guestName,
+  method = "e-transfer",
 }: {
   toEmail: string;
   toName: string;
@@ -165,8 +166,14 @@ export async function sendPaymentConfirmedEmail({
   eventUrl: string;
   totalCents: number;
   guestName: string | null;
+  method?: "card" | "e-transfer";
 }) {
   const total = `$${(totalCents / 100).toFixed(2)} CAD`;
+  // Card payments are confirmed automatically by Stripe; e-Transfers are confirmed by the organizer.
+  const confirmation =
+    method === "card"
+      ? `we received your card payment of <strong>${total}</strong> for <strong>${eventTitle}</strong>.`
+      : `the organizer confirmed your payment of <strong>${total}</strong> for <strong>${eventTitle}</strong>.`;
   const guestBlock = guestName
     ? `<p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">Guest: <strong>${guestName}</strong></p>`
     : "";
@@ -179,7 +186,7 @@ export async function sendPaymentConfirmedEmail({
   </div>
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">Your payment was confirmed!</h2>
-    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${toName}, the organizer confirmed your payment of <strong>${total}</strong> for <strong>${eventTitle}</strong>. You're all set — see you there!</p>
+    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${toName}, ${confirmation} You're all set — see you there!</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📅 ${eventDate}</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📍 ${eventLocation}</p>
     ${guestBlock}
@@ -308,8 +315,12 @@ export async function sendWaitlistPromotedEmail({
   eventDate: string;
   eventLocation: string;
   eventUrl: string;
-  amount: string;
+  amount: string | null;
 }) {
+  // Free events have nothing to pay, so do not ask for an e-Transfer.
+  const nextStep = amount
+    ? `Please send <strong>${amount}</strong> by e-Transfer to confirm your spot. The e-Transfer email is on the event page.`
+    : "You're all set, and no payment is needed. See you there!";
   const html = `<div style="font-family: 'DM Sans', Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; color: #17202b;">
   <div style="background: linear-gradient(135deg, #2ea6b5 0%, #7b2d8e 100%); padding: 32px 24px; text-align: center;">
     <div style="display: inline-block; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 8px 14px; color: #ffffff; font-size: 24px; font-weight: bold;">N</div>
@@ -318,7 +329,7 @@ export async function sendWaitlistPromotedEmail({
   </div>
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">You're in — ${eventTitle}!</h2>
-    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${toName}, a spot opened up and you've been moved off the waitlist. Please send <strong>${amount}</strong> by e-Transfer to confirm your spot. The e-Transfer email is on the event page.</p>
+    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${toName}, a spot opened up and you've been moved off the waitlist. ${nextStep}</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📅 ${eventDate}</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📍 ${eventLocation}</p>
     <p style="margin: 28px 0; text-align: center;">

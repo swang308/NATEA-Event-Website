@@ -56,7 +56,8 @@ export async function promoteNextWaitlisted(eventId: string) {
         eventDate: new Date(event.starts_at).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" }),
         eventLocation: event.location_type === "online" ? "Online" : event.location,
         eventUrl: `${siteUrl}/events/${event.id}`,
-        amount: `$${event.price_cad * (1 + (entry.plus_ones ?? 0))} CAD`,
+        // Free events have nothing to pay, so pass no amount (the email then skips the e-Transfer request).
+        amount: event.price_cad === 0 ? null : `$${event.price_cad * (1 + (entry.plus_ones ?? 0))} CAD`,
       });
     }
   } catch (emailError) {

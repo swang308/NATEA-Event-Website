@@ -127,6 +127,8 @@ export async function POST(request: Request) {
           (eventRow.price_cad ?? 0) * 100 * (1 + (rsvp.plus_ones ?? 0)),
         guestName:
           rsvp.plus_ones > 0 ? rsvp.plus_one_name : null,
+        // Paid by card through Stripe, so the email must not say the organizer confirmed it.
+        method: "card",
       });
     }
   } catch (emailError) {

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getProfileEmailRecipient, sendBrevoEmail, sendPublishedEventAnnouncement } from "@/lib/brevo";
+import { escapeHtml, getProfileEmailRecipient, sendBrevoEmail, sendPublishedEventAnnouncement } from "@/lib/brevo";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -37,7 +37,7 @@ export async function POST(request: Request, { params }: Props) {
   const organizer = await getProfileEmailRecipient(event.organizer_id);
   if (organizer) {
     try {
-      await sendBrevoEmail(action === "published" ? "Your NATEA event was approved" : "Your NATEA event needs changes", [organizer], action === "published" ? `<p>Your event <strong>${event.title}</strong> has been approved and is now published.</p>` : `<p>Your event <strong>${event.title}</strong> was rejected.</p><p>Reason: ${reason}</p>`);
+      await sendBrevoEmail(action === "published" ? "Your NATEA event was approved" : "Your NATEA event needs changes", [organizer], action === "published" ? `<p>Your event <strong>${escapeHtml(event.title)}</strong> has been approved and is now published.</p>` : `<p>Your event <strong>${escapeHtml(event.title)}</strong> was rejected.</p><p>Reason: ${escapeHtml(reason)}</p>`);
     } catch (emailError) {
       console.error("Organizer notification email failed:", emailError);
     }

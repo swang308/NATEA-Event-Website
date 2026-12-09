@@ -20,7 +20,7 @@ export async function GET(request: Request) {
 
   let sent = 0;
   for (const event of events ?? []) {
-    const { data: rsvps, error: rsvpError } = await supabase.from("rsvps").select("id, user_id, plus_one_name").eq("event_id", event.id).eq("payment_status", "paid").is("event_reminder_sent_at", null);
+    const { data: rsvps, error: rsvpError } = await supabase.from("rsvps").select("id, user_id, plus_one_name").eq("event_id", event.id).in("payment_status", ["paid", "free"]).is("event_reminder_sent_at", null);
     if (rsvpError) return NextResponse.json({ error: rsvpError.message }, { status: 500 });
     for (const rsvp of rsvps ?? []) {
       const { data: profile } = await supabase.from("profiles").select("email, display_name").eq("id", rsvp.user_id).maybeSingle();

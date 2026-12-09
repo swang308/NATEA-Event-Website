@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { connection } from "next/server";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { LogoutButton } from "@/components/LogoutButton";
@@ -6,6 +7,8 @@ import { LanguageToggle } from "@/components/LanguageToggle";
 import { MobileMenu } from "@/components/MobileMenu";
 
 export async function SiteHeader({ locale }: { locale: string }) {
+  // Run the login check only for real requests, not while Next pre-builds the page (Supabase reads the current time).
+  await connection();
   const t = await getTranslations("Home.nav");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

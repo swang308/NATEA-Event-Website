@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "@/i18n/navigation";
 
 type Detail = { id: string; name: string; required: boolean; values: { id: string; label: string }[] };
 type Category = { id: string; name: string; allowMultiple: boolean; options: { id: string; label: string; details: Detail[] }[] };
@@ -39,6 +40,7 @@ export function ChoicesForm({
   readOnly: boolean;
   labels: Labels;
 }) {
+  const router = useRouter();
   const [state, setState] = useState(initial);
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
@@ -100,6 +102,11 @@ export function ChoicesForm({
     setBusy(false);
     setIsError(!res.ok);
     setMessage(res.ok ? labels.saved : data.error || labels.error);
+    // After a successful save, show the message for a moment, then go back to My events.
+    if (res.ok) {
+      setBusy(true);
+      setTimeout(() => router.push("/my-events"), 1500);
+    }
   }
 
   return (

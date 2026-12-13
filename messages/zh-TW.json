@@ -517,6 +517,7 @@
       "cancelEdit": "取消",
       "guest": "同行者",
       "joinWaitlist": "加入候補名單",
+      "noRoomForGuest": "只剩 1 個名額，無法帶同行者。請取消勾選「帶一位同行者」，只為自己報名。",
       "leaveWaitlist": "退出候補名單",
       "onWaitlist": "你已在候補名單上",
       "refundEmailTitle": "退款 e-Transfer Email",

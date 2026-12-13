@@ -69,7 +69,15 @@ export async function POST(request: Request, { params }: Props) {
     (sum, row) => sum + 1 + ((row as { plus_ones?: number | null }).plus_ones ?? 0),
     0
   );
-  if (currentCount + 1 + plusOnes > event.capacity) {
+  const seatsLeft = event.capacity - currentCount;
+  if (1 + plusOnes > seatsLeft) {
+    // One seat left but they want to bring a guest: say that, instead of "full".
+    if (plusOnes > 0 && seatsLeft === 1) {
+      return NextResponse.json({
+        error: "Only 1 seat is left, so you can’t bring a guest. Untick “Bring a guest” to RSVP for yourself.",
+        code: "no_room_for_guest",
+      }, { status: 400 });
+    }
     return NextResponse.json({ error: "This event is full." }, { status: 400 });
   }
 

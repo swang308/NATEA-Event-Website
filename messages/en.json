@@ -517,6 +517,7 @@
       "cancelEdit": "Cancel",
       "guest": "Guest",
       "joinWaitlist": "Join waitlist",
+      "noRoomForGuest": "Only 1 seat is left, so you can’t bring a guest. Untick “Bring a guest” to RSVP for yourself.",
       "leaveWaitlist": "Leave waitlist",
       "onWaitlist": "You're on the waitlist",
       "refundEmailTitle": "Refund e-Transfer email",

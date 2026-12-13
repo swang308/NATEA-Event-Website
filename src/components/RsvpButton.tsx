@@ -38,6 +38,7 @@ type Props = {
     refundEmailLabel: string;
     refundEmailPlaceholder: string;
     refundEmailRequired: string;
+    noRoomForGuest?: string;
     confirmRefundRequest: string;
     back: string;
   };
@@ -104,8 +105,8 @@ export function RsvpButton({ eventId, isRsvped, paymentStatus, priceCents, initi
           plus_one_name: plusOnes > 0 ? plusOneName.trim() || null : null,
         }),
       });
-      const result = await response.json() as { error?: string };
-      if (!response.ok) throw new Error(result.error || labels.error);
+      const result = await response.json() as { error?: string; code?: string };
+      if (!response.ok) throw new Error((result.code === "no_room_for_guest" && labels.noRoomForGuest) || result.error || labels.error);
       setRsvped(true);
       router.refresh();
     } catch (caughtError) {

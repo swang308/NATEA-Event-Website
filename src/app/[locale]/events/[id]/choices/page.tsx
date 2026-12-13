@@ -36,7 +36,7 @@ export default async function EventChoicesPage({ params }: Props) {
   const message = (text: string, linkHref: "/login" | "/my-events", linkLabel: string) => (
     <Card>
       <p className="mt-8 text-muted">{text}</p>
-      <Link href={linkHref} className="mt-6 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{linkLabel}</Link>
+      <Link href={linkHref === "/login" ? { pathname: "/login", query: { next: `/${locale}/events/${id}/choices` } } : linkHref} className="mt-6 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{linkLabel}</Link>
     </Card>
   );
 

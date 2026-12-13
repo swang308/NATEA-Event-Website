@@ -12,6 +12,8 @@ type Props = {
   initialPlusOneName?: string | null;
   initialEtransferEmail?: string | null;
   isFull?: boolean;
+  // Seats still free (capacity minus people going). Used to warn early when a guest would not fit.
+  seatsLeft?: number | null;
   isWaitlisted?: boolean;
   showStatus?: boolean;
   inline?: boolean;
@@ -44,7 +46,7 @@ type Props = {
   };
 };
 
-export function RsvpButton({ eventId, isRsvped, paymentStatus, priceCents, initialPlusOnes = 0, initialPlusOneName = null, initialEtransferEmail = null, isFull = false, isWaitlisted = false, showStatus = true, inline = false, labels }: Props) {
+export function RsvpButton({ eventId, isRsvped, paymentStatus, priceCents, initialPlusOnes = 0, initialPlusOneName = null, initialEtransferEmail = null, isFull = false, seatsLeft = null, isWaitlisted = false, showStatus = true, inline = false, labels }: Props) {
   const router = useRouter();
   const [rsvped, setRsvped] = useState(isRsvped);
   const [currentPaymentStatus, setCurrentPaymentStatus] = useState(paymentStatus);
@@ -57,8 +59,15 @@ export function RsvpButton({ eventId, isRsvped, paymentStatus, priceCents, initi
 
   const isPaidRsvp = currentPaymentStatus === "paid" || currentPaymentStatus === "pending";
 
+  // One seat left, but the person ticked "Bring a guest": two seats would be needed.
+  const guestDoesNotFit = !rsvped && plusOnes === 1 && seatsLeft === 1;
+
   async function toggleRsvp() {
     setError("");
+    if (guestDoesNotFit && labels.noRoomForGuest) {
+      setError(labels.noRoomForGuest);
+      return;
+    }
     if (rsvped) {
       if (isPaidRsvp && !showRefundForm) {
         setShowRefundForm(true);
@@ -136,6 +145,9 @@ export function RsvpButton({ eventId, isRsvped, paymentStatus, priceCents, initi
               placeholder={labels.guestNamePlaceholder}
               className="w-full rounded-xl border border-line bg-white px-4 py-3 text-sm outline-none focus:border-teal"
             />
+          )}
+          {guestDoesNotFit && labels.noRoomForGuest && (
+            <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">{labels.noRoomForGuest}</p>
           )}
           <p className="text-xs text-muted">{labels.guestNote}</p>
         </div>

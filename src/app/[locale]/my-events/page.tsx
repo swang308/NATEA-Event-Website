@@ -26,7 +26,7 @@ export default async function MyEventsPage({ params }: Props) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) return <main className="grid min-h-screen place-items-center bg-bg2 px-5"><section className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 text-center shadow-sm"><h1 className="display text-4xl font-extrabold">{t("title")}</h1><p className="mt-4 text-muted">{t("loginRequired")}</p><Link href="/login" className="mt-8 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{t("login")}</Link></section></main>;
+  if (!user) return <main className="grid min-h-screen place-items-center bg-bg2 px-5"><section className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 text-center shadow-sm"><h1 className="display text-4xl font-extrabold">{t("title")}</h1><p className="mt-4 text-muted">{t("loginRequired")}</p><Link href={{ pathname: "/login", query: { next: `/${locale}/my-events` } }} className="mt-8 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{t("login")}</Link></section></main>;
 
   const [profileResult, hostedEventsResult, rsvpsResult] = await Promise.all([
     supabase.from("profiles").select("display_name, email, role, etransfer_email").eq("id", user.id).single(),

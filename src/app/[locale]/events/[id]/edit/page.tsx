@@ -7,7 +7,7 @@ import { DeleteEventButton } from "@/components/DeleteEventButton";
 import { CancelEventButton } from "@/components/CancelEventButton";
 import { connection } from "next/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
-import { ChoicesManager } from "@/components/ChoicesManager";
+import { ChoicesManager, type ChoicesManagerLabels } from "@/components/ChoicesManager";
 import { getEventChoices } from "@/lib/choices";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
@@ -36,6 +36,7 @@ export default async function EditEventPage({ params }: Props) {
   await connection();
   setRequestLocale(locale);
   const t = await getTranslations("Routes.editEvent");
+  const tChoices = await getTranslations("Routes.choicesAdmin");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/login`);
@@ -88,5 +89,5 @@ export default async function EditEventPage({ params }: Props) {
     <h1 className="display mt-8 text-4xl font-extrabold">{t("title")}</h1><p className="mt-4 text-muted">{t("description")}</p><EventForm eventId={id} initial={{
       title: event.title, category: event.category, startsAt, endsAt, location: event.location,
       locationType: event.location_type ?? "in_person", meetingUrl: event.meeting_url ?? null, priceCad: event.price_cad, capacity: event.capacity, etransferEmail: event.etransfer_email, paymentDeadline: localDeadline, description: event.description, includedText: event.included_text ?? null, whatToBring: event.what_to_bring ?? null, agenda: event.agenda, status: event.status, imageUrl: event.image_url
-    }} labels={t.raw("form") as never} canPublish={isAdmin} /><ChoicesManager eventId={id} initialCategories={choiceCategories} initialCutoff={choicesCutoff} /><div className="mt-10 flex flex-wrap gap-3 border-t border-line pt-6">{event.status === "published" && event.organizer_id === user.id && <CancelEventButton eventId={id} label={t("cancel")} confirmation={t("cancelConfirmation")} working={t("cancelWorking")} error={t("cancelError")} />}<DeleteEventButton eventId={id} label={t("delete")} confirmation={t("deleteConfirmation")} working={t("deleteWorking")} error={t("deleteError")} /></div></section></main>;
+    }} labels={t.raw("form") as never} canPublish={isAdmin} /><ChoicesManager labels={tChoices.raw("setup") as ChoicesManagerLabels} eventId={id} initialCategories={choiceCategories} initialCutoff={choicesCutoff} /><div className="mt-10 flex flex-wrap gap-3 border-t border-line pt-6">{event.status === "published" && event.organizer_id === user.id && <CancelEventButton eventId={id} label={t("cancel")} confirmation={t("cancelConfirmation")} working={t("cancelWorking")} error={t("cancelError")} />}<DeleteEventButton eventId={id} label={t("delete")} confirmation={t("deleteConfirmation")} working={t("deleteWorking")} error={t("deleteError")} /></div></section></main>;
 }

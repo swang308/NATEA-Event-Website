@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/safeNext";
 
 type Props = { request: Request };
 
@@ -38,6 +40,15 @@ export async function GET(request: Props["request"]) {
     }
   }
 
-  const redirectTo = next && next.startsWith("/") && !next.startsWith("//") ? next : `/${locale}`;
-  return NextResponse.redirect(new URL(redirectTo, url.origin));
+  const cookieStore = await cookies();
+  let savedNext: string | null = null;
+  try {
+    savedNext = decodeURIComponent(cookieStore.get("natea_next")?.value ?? "");
+  } catch {
+    savedNext = null;
+  }
+  const redirectTo = safeNext(next) ?? safeNext(savedNext) ?? `/${locale}`;
+  const response = NextResponse.redirect(new URL(redirectTo, url.origin));
+  response.cookies.delete("natea_next");
+  return response;
 }

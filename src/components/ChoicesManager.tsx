@@ -8,6 +8,15 @@ type Detail = { key: string; id?: string; name: string; required: boolean; value
 type Option = { key: string; id?: string; label: string; details: Detail[] };
 type Category = { key: string; id?: string; name: string; allowMultiple: boolean; options: Option[] };
 
+export type ChoicesManagerLabels = {
+  title: string; intro: string; categoryPlaceholder: string; categoryAria: string; howManyAria: string;
+  pickOne: string; pickMany: string; removeCategory: string; optionPlaceholder: string; optionAria: string; remove: string;
+  detailPlaceholder: string; detailAria: string; requiredAria: string; optional: string; required: string; removeDetail: string;
+  valuesPlaceholder: string; valuesAria: string; addDetail: string; addOption: string; addCategory: string;
+  cutoffLabel: string; clear: string; cutoffHint: string; save: string; saving: string; saved: string; saveFailed: string;
+  confirmRemoveCategory: string; confirmRemoveDetail: string;
+};
+
 type SavedDetail = { id: string; name: string; required: boolean; values: { id: string; label: string }[] };
 type SavedCategory = { id: string; name: string; allowMultiple: boolean; options: { id: string; label: string; details: SavedDetail[] }[] };
 
@@ -16,11 +25,13 @@ export function ChoicesManager({
   eventId,
   initialCategories,
   initialCutoff,
+  labels,
 }: {
   eventId: string;
   initialCategories: SavedCategory[];
   // "YYYY-MM-DDTHH:mm" in Toronto time, or "" when there is no cutoff yet
   initialCutoff: string;
+  labels: ChoicesManagerLabels;
 }) {
   const counter = useRef(0);
   const newKey = () => `new-${counter.current++}`;
@@ -73,14 +84,14 @@ export function ChoicesManager({
     updateOptionDetails(categoryKey, optionKey, (details) => details.map((detail) => (detail.key === detailKey ? { ...detail, ...change } : detail)));
   }
   function removeDetail(categoryKey: string, optionKey: string, detailKey: string) {
-    if (!confirm("Remove this detail? People's picks for it will be deleted too.")) return;
+    if (!confirm(labels.confirmRemoveDetail)) return;
     updateOptionDetails(categoryKey, optionKey, (details) => details.filter((detail) => detail.key !== detailKey));
   }
   function addCategory() {
     setCategories((list) => [...list, { key: newKey(), name: "", allowMultiple: false, options: [{ key: newKey(), label: "", details: [] }, { key: newKey(), label: "", details: [] }] }]);
   }
   function removeCategory(key: string) {
-    if (!confirm("Remove this category? People's picks for it will be deleted too.")) return;
+    if (!confirm(labels.confirmRemoveCategory)) return;
     setCategories((list) => list.filter((category) => category.key !== key));
   }
   function addOption(categoryKey: string) {
@@ -124,19 +135,19 @@ export function ChoicesManager({
     setBusy(false);
     if (!res.ok) {
       setIsError(true);
-      setMessage(data.error || "Could not save.");
+      setMessage(data.error || labels.saveFailed);
       return;
     }
     setCategories(toState(data.categories as SavedCategory[]));
     setIsError(false);
-    setMessage("Saved.");
+    setMessage(labels.saved);
   }
 
   return (
     <section className="mt-10 border-t border-line pt-6">
-      <h2 className="display text-2xl font-extrabold">Choices form (food, drink, anything)</h2>
+      <h2 className="display text-2xl font-extrabold">{labels.title}</h2>
       <p className="mt-2 text-sm text-muted">
-        People who have paid (or have a free spot) get a form with these questions. Leave this empty if you don&apos;t need it. A detail is a dropdown under an option (for example Sugar or Ice). Removing an option, a detail, or one of its choices also removes the picks people made for it.
+        {labels.intro}
       </p>
 
       <div className="mt-5 space-y-5">
@@ -146,22 +157,22 @@ export function ChoicesManager({
               <input
                 value={category.name}
                 onChange={(e) => updateCategory(category.key, { name: e.target.value })}
-                placeholder="Category, e.g. Food"
+                placeholder={labels.categoryPlaceholder}
                 maxLength={100}
-                aria-label="Category name"
+                aria-label={labels.categoryAria}
                 className="min-w-0 flex-1 rounded-full border border-line bg-card px-4 py-2 font-bold"
               />
               <select
                 value={category.allowMultiple ? "many" : "one"}
                 onChange={(e) => updateCategory(category.key, { allowMultiple: e.target.value === "many" })}
-                aria-label="How many can people pick"
+                aria-label={labels.howManyAria}
                 className="rounded-full border border-line bg-card px-3 py-2 text-sm"
               >
-                <option value="one">Pick one</option>
-                <option value="many">Pick one or more</option>
+                <option value="one">{labels.pickOne}</option>
+                <option value="many">{labels.pickMany}</option>
               </select>
               <button type="button" onClick={() => removeCategory(category.key)} className="text-sm text-red-600 underline">
-                Remove category
+                {labels.removeCategory}
               </button>
             </div>
 
@@ -172,13 +183,13 @@ export function ChoicesManager({
                     <input
                       value={option.label}
                       onChange={(e) => updateOption(category.key, option.key, e.target.value)}
-                      placeholder="Option, e.g. Vegetarian"
+                      placeholder={labels.optionPlaceholder}
                       maxLength={100}
-                      aria-label="Option"
+                      aria-label={labels.optionAria}
                       className="min-w-0 flex-1 rounded-full border border-line bg-white px-4 py-2"
                     />
                     <button type="button" onClick={() => removeOption(category.key, option.key)} className="text-sm text-red-600 underline">
-                      Remove
+                      {labels.remove}
                     </button>
                   </div>
 
@@ -190,30 +201,30 @@ export function ChoicesManager({
                             <input
                               value={detail.name}
                               onChange={(e) => changeDetail(category.key, option.key, detail.key, { name: e.target.value })}
-                              placeholder="Detail, e.g. Sugar"
+                              placeholder={labels.detailPlaceholder}
                               maxLength={50}
-                              aria-label="Detail name"
+                              aria-label={labels.detailAria}
                               className="min-w-0 flex-1 rounded-full border border-line bg-white px-4 py-1.5 text-sm"
                             />
                             <select
                               value={detail.required ? "required" : "optional"}
                               onChange={(e) => changeDetail(category.key, option.key, detail.key, { required: e.target.value === "required" })}
-                              aria-label="Is this detail required"
+                              aria-label={labels.requiredAria}
                               className="rounded-full border border-line bg-white px-3 py-1.5 text-sm"
                             >
-                              <option value="optional">Optional</option>
-                              <option value="required">Required</option>
+                              <option value="optional">{labels.optional}</option>
+                              <option value="required">{labels.required}</option>
                             </select>
                             <button type="button" onClick={() => removeDetail(category.key, option.key, detail.key)} className="text-sm text-red-600 underline">
-                              Remove detail
+                              {labels.removeDetail}
                             </button>
                           </div>
                           <textarea
                             value={detail.valuesText}
                             onChange={(e) => changeDetail(category.key, option.key, detail.key, { valuesText: e.target.value })}
-                            placeholder={"One choice per line, e.g.\n70%\n50%\nNo sugar"}
+                            placeholder={labels.valuesPlaceholder}
                             rows={4}
-                            aria-label="Detail choices, one per line"
+                            aria-label={labels.valuesAria}
                             className="mt-2 w-full rounded-xl border border-line bg-white px-4 py-2 text-sm"
                           />
                         </div>
@@ -221,24 +232,24 @@ export function ChoicesManager({
                     </div>
                   )}
                   <button type="button" onClick={() => addDetail(category.key, option.key)} className="mt-2 text-sm font-bold text-teal underline">
-                    + Add detail (dropdown)
+                    {labels.addDetail}
                   </button>
                 </li>
               ))}
             </ul>
             <button type="button" onClick={() => addOption(category.key)} className="mt-3 text-sm font-bold text-teal underline">
-              + Add option
+              {labels.addOption}
             </button>
           </div>
         ))}
       </div>
 
       <button type="button" onClick={addCategory} className="mt-4 rounded-full border border-line px-5 py-2 font-bold">
-        + Add category
+        {labels.addCategory}
       </button>
 
       <div className="mt-6">
-        <label htmlFor="choices-cutoff" className="text-sm font-bold">People can change their picks until (Toronto time)</label>
+        <label htmlFor="choices-cutoff" className="text-sm font-bold">{labels.cutoffLabel}</label>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           <input
             id="choices-cutoff"
@@ -249,16 +260,16 @@ export function ChoicesManager({
           />
           {cutoff && (
             <button type="button" onClick={() => setCutoff("")} className="text-sm underline">
-              Clear
+              {labels.clear}
             </button>
           )}
         </div>
-        <p className="mt-1 text-xs text-muted">Leave empty for no cutoff.</p>
+        <p className="mt-1 text-xs text-muted">{labels.cutoffHint}</p>
       </div>
 
       <div className="mt-6 flex items-center gap-3">
         <button type="button" onClick={save} disabled={busy} className="rounded-full bg-teal px-6 py-2.5 font-bold text-white disabled:opacity-50">
-          {busy ? "Saving…" : "Save choices"}
+          {busy ? labels.saving : labels.save}
         </button>
         {message && <p className={`text-sm ${isError ? "text-red-600" : "text-muted"}`}>{message}</p>}
       </div>

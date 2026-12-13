@@ -1,11 +1,11 @@
 import { connection } from "next/server";
-import { setRequestLocale } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { canEditEvent } from "@/lib/cohosts";
 import { getChoiceResults } from "@/lib/choiceResults";
-import { SendChoicesEmailButton } from "@/components/SendChoicesEmailButton";
+import { SendChoicesEmailButton, type SendChoicesLabels } from "@/components/SendChoicesEmailButton";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -26,85 +26,86 @@ function Card({ children }: { children: React.ReactNode }) {
 }
 
 // The organizer's page: totals per option, who picked what, notes, and who has not answered yet.
-// This page is in English only, like the other organizer tools.
 export default async function ChoicesResultsPage({ params }: Props) {
   const { locale, id } = await params;
   await connection();
   setRequestLocale(locale);
+  const t = await getTranslations("Routes.choicesAdmin.results");
+  const tAdmin = await getTranslations("Routes.choicesAdmin");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   const message = (text: string, href: "/login" | "/my-events", label: string) => (
     <Card>
       <p className="mt-8 text-muted">{text}</p>
-      <Link href={href} className="mt-6 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{label}</Link>
+      <Link href={href === "/login" ? { pathname: "/login", query: { next: `/${locale}/events/${id}/choices/results` } } : href} className="mt-6 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{label}</Link>
     </Card>
   );
 
-  if (!user) return message("Please log in to see the choices.", "/login", "Log in");
+  if (!user) return message(t("loginRequired"), "/login", t("login"));
 
   const admin = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const allowed = profile?.role === "admin" || (await canEditEvent(admin, id, user.id));
-  if (!allowed) return message("Only the organizer or a co-host can see this page.", "/my-events", "Back to My events");
+  if (!allowed) return message(t("noAccess"), "/my-events", t("back"));
 
   const results = await getChoiceResults(admin, id);
-  if (!results) return message("We could not find this event.", "/my-events", "Back to My events");
+  if (!results) return message(t("notFound"), "/my-events", t("back"));
 
-  const dateFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" });
+  const dateFormat = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" });
   const answered = results.people.filter((person) => person.complete);
   const notAnswered = results.people.filter((person) => !person.complete);
   const cutoffPassed = Boolean(results.cutoffAt && new Date(results.cutoffAt) <= new Date());
   const withNotes = results.people.filter((person) => person.note);
-  const personLabel = (person: { name: string; guestOf: string | null }) => (person.guestOf ? `${person.name} (guest of ${person.guestOf})` : person.name);
+  const personLabel = (person: { name: string; guestOf: string | null }) => (person.guestOf ? t("guestOf", { name: person.name, host: person.guestOf }) : person.name);
 
   return (
     <Card>
       <div className="mt-8 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="display text-3xl font-extrabold">Choices: {results.eventTitle}</h1>
+          <h1 className="display text-3xl font-extrabold">{t("title", { event: results.eventTitle })}</h1>
           <p className="mt-2 text-sm text-muted">
             {results.startsAt ? `${dateFormat.format(new Date(results.startsAt))} · ` : ""}
-            {results.cutoffAt ? `People can change picks until ${dateFormat.format(new Date(results.cutoffAt))}` : "No cutoff date"}
+            {results.cutoffAt ? t("cutoffUntil", { date: dateFormat.format(new Date(results.cutoffAt)) }) : t("noCutoff")}
           </p>
         </div>
         {results.categories.length > 0 && results.people.length > 0 && (
           <a href={`/api/events/${id}/choices/export`} className="rounded-full border border-purple px-5 py-2.5 text-sm font-bold text-purple">
-            Download CSV
+            {t("downloadCsv")}
           </a>
         )}
       </div>
 
       {results.categories.length === 0 ? (
         <p className="mt-8 rounded-2xl border border-dashed border-line p-6 text-muted">
-          This event has no choices form yet. Add one on the Edit page.
+          {t("noForm")}
         </p>
       ) : (
         <>
           <div className="mt-6 grid grid-cols-3 gap-3">
             <div className="rounded-xl bg-bg2 p-4">
-              <p className="text-sm text-muted">People coming</p>
+              <p className="text-sm text-muted">{t("peopleComing")}</p>
               <p className="display text-3xl font-extrabold">{results.people.length}</p>
             </div>
             <div className="rounded-xl bg-green-50 p-4">
-              <p className="text-sm text-green-800">Answered</p>
+              <p className="text-sm text-green-800">{t("answered")}</p>
               <p className="display text-3xl font-extrabold text-green-800">{answered.length}</p>
             </div>
             <div className="rounded-xl bg-amber-50 p-4">
-              <p className="text-sm text-amber-800">Not yet</p>
+              <p className="text-sm text-amber-800">{t("notYet")}</p>
               <p className="display text-3xl font-extrabold text-amber-800">{notAnswered.length}</p>
             </div>
           </div>
 
-          <h2 className="display mt-10 text-2xl font-extrabold">Totals</h2>
-          <p className="mt-1 text-sm text-muted">Counts only include people who have answered. Guests count as their own person.</p>
+          <h2 className="display mt-10 text-2xl font-extrabold">{t("totals")}</h2>
+          <p className="mt-1 text-sm text-muted">{t("totalsHint")}</p>
           <div className="mt-4 grid gap-6 md:grid-cols-2">
             {results.totals.map((category) => {
               const max = Math.max(1, ...category.options.map((option) => option.count));
               return (
                 <div key={category.id} className="rounded-2xl border border-line bg-bg2 p-4">
                   <p className="font-bold">
-                    {category.name} <span className="text-sm font-normal text-muted">({category.allowMultiple ? "pick one or more" : "pick one"})</span>
+                    {category.name} <span className="text-sm font-normal text-muted">({category.allowMultiple ? t("pickMany") : t("pickOne")})</span>
                   </p>
                   <ul className="mt-3 space-y-4">
                     {category.options.map((option) => (
@@ -121,7 +122,7 @@ export default async function ChoicesResultsPage({ params }: Props) {
                             {detail.name}:{" "}
                             {[
                               ...detail.values.filter((value) => value.count > 0).map((value) => `${value.label} ×${value.count}`),
-                              ...(detail.none > 0 ? [`not chosen ×${detail.none}`] : []),
+                              ...(detail.none > 0 ? [`${t("notChosen")} ×${detail.none}`] : []),
                             ].join(", ") || "—"}
                           </p>
                         ))}
@@ -133,19 +134,19 @@ export default async function ChoicesResultsPage({ params }: Props) {
             })}
           </div>
 
-          <h2 className="display mt-10 text-2xl font-extrabold">Who picked what</h2>
+          <h2 className="display mt-10 text-2xl font-extrabold">{t("whoPicked")}</h2>
           {results.people.length === 0 ? (
-            <p className="mt-3 text-muted">Nobody has paid or has a free spot yet.</p>
+            <p className="mt-3 text-muted">{t("nobody")}</p>
           ) : (
             <div className="mt-4 overflow-x-auto rounded-2xl border border-line">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="bg-bg2 text-muted">
                   <tr>
-                    <th className="px-3 py-2 font-bold">Name</th>
+                    <th className="px-3 py-2 font-bold">{t("colName")}</th>
                     {results.categories.map((category) => (
                       <th key={category.id} className="px-3 py-2 font-bold">{category.name}</th>
                     ))}
-                    <th className="px-3 py-2 font-bold">Notes</th>
+                    <th className="px-3 py-2 font-bold">{t("colNotes")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -166,21 +167,22 @@ export default async function ChoicesResultsPage({ params }: Props) {
           )}
 
           {withNotes.length > 0 && (
-            <p className="mt-3 text-sm text-muted">{withNotes.length} {withNotes.length === 1 ? "person left a note" : "people left notes"} (for example allergies). Check the Notes column.</p>
+            <p className="mt-3 text-sm text-muted">{withNotes.length === 1 ? t("notesOne", { count: 1 }) : t("notesMany", { count: withNotes.length })}</p>
           )}
 
           {notAnswered.length > 0 && (
             <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4">
-              <p className="font-bold text-amber-900">Not answered yet ({notAnswered.length})</p>
+              <p className="font-bold text-amber-900">{t("notAnsweredTitle", { count: notAnswered.length })}</p>
               <p className="mt-1 text-sm text-amber-900">{notAnswered.map(personLabel).join(" · ")}</p>
               {cutoffPassed ? (
-                <p className="mt-3 text-sm text-amber-900">The deadline has passed. To email people again, set a later cutoff date on the Edit page.</p>
+                <p className="mt-3 text-sm text-amber-900">{t("deadlinePassed")}</p>
               ) : (
                 <div className="mt-4">
                   <SendChoicesEmailButton
                     eventId={id}
                     count={new Set(notAnswered.map((person) => person.rsvpId)).size}
                     lastSent={results.formSentAt ? dateFormat.format(new Date(results.formSentAt)) : null}
+                    labels={tAdmin.raw("send") as SendChoicesLabels}
                   />
                 </div>
               )}
@@ -189,7 +191,7 @@ export default async function ChoicesResultsPage({ params }: Props) {
         </>
       )}
 
-      <Link href="/my-events" className="mt-8 inline-flex text-sm font-bold text-purple underline">Back to My events</Link>
+      <Link href="/my-events" className="mt-8 inline-flex text-sm font-bold text-purple underline">{t("back")}</Link>
     </Card>
   );
 }

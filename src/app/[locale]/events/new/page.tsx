@@ -27,7 +27,7 @@ export default async function NewEventPage({ params }: Props) {
       <span className="gradient-mix grid h-10 w-10 place-items-center rounded-xl text-lg font-bold text-white">N</span>
       <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
     </Link>
-      <h1 className="display mt-8 text-4xl font-extrabold">{t("title")}</h1><p className="mt-4 leading-7 text-muted">{t("loginRequired")}</p><Link href="/login" className="mt-8 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{t("login")}</Link></section></main>;
+      <h1 className="display mt-8 text-4xl font-extrabold">{t("title")}</h1><p className="mt-4 leading-7 text-muted">{t("loginRequired")}</p><Link href={{ pathname: "/login", query: { next: `/${locale}/events/new` } }} className="mt-8 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{t("login")}</Link></section></main>;
   }
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();

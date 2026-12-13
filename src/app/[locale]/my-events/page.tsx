@@ -57,6 +57,11 @@ export default async function MyEventsPage({ params }: Props) {
   }
 
   const rsvps = rsvpsResult.data;
+  // Which of my events have a choices form (food, drink...)?
+  const { data: choiceRows } = (rsvps ?? []).length
+    ? await admin.from("event_choice_categories").select("event_id").in("event_id", (rsvps ?? []).map((row) => row.event_id))
+    : { data: [] as { event_id: string }[] };
+  const choiceEventIds = new Set((choiceRows ?? []).map((row) => row.event_id));
   const hostedEventIds = (hostedEvents ?? []).map((event) => event.id);
 
   let hostedRsvpsResult;
@@ -150,7 +155,7 @@ export default async function MyEventsPage({ params }: Props) {
               error: t("error"),
             }}
           />
-        )}{isPaid && rsvp.payment_status === "unpaid" && <div className="mt-4 rounded-xl border border-line bg-white p-4">
+        )}{choiceEventIds.has(rsvp.event_id) && (rsvp.payment_status === "paid" || rsvp.payment_status === "free") && <Link href={`/events/${rsvp.event_id}/choices`} className="mt-3 inline-flex rounded-full border border-line px-4 py-2 text-sm font-bold text-purple">{t("choicesLink")}</Link>}{isPaid && rsvp.payment_status === "unpaid" && <div className="mt-4 rounded-xl border border-line bg-white p-4">
           <p className="text-sm font-bold text-ink">{t("payByEtransferTitle")}</p>
           <p className="mt-2 text-sm leading-6 text-muted">{t("paymentInstructions", { amount: `$${eventInfo.price_cad * (1 + ((rsvp as { plus_ones?: number | null }).plus_ones ?? 0))} CAD`, email: eventInfo.etransfer_email || t("paymentEmailMissing") })}</p>
           {deadline && <p className="mt-2 text-xs font-bold text-muted">{t("paymentDeadline", { date: new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" }).format(deadline) })}</p>}

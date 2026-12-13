@@ -150,6 +150,7 @@
       }
     },
     "myEvents": {
+      "choicesLink": "活動選擇（餐點、飲料…）",
       "paymentConfirmation": "你確定已經寄出 e-Transfer 了嗎？主辦人會確認你的付款。",
       "payByEtransferTitle": "以 e-Transfer 付款",
       "paymentInstructions": "請以 e-Transfer 寄送 {amount} 給 {email}。寄出後，請點下面的「我已寄出」。",
@@ -315,6 +316,30 @@
         "avatarRemove": "移除照片",
         "useInitial": "改用名字首字母"
       }
+    },
+    "choices": {
+      "title": "「{event}」的選擇",
+      "intro": "請選擇你想要的項目，之後也可以隨時修改。",
+      "introWithCutoff": "請選擇你想要的項目，在 {date} 之前都可以修改。",
+      "closed": "修改期限已過，以下是你選的內容。",
+      "forYou": "你的選擇",
+      "forGuest": "{name} 的選擇",
+      "guestFallback": "你的同行者",
+      "pickOne": "單選",
+      "pickMany": "可複選",
+      "notes": "還有什麼我們需要知道的嗎？（例如過敏）",
+      "save": "儲存我的選擇",
+      "saving": "儲存中…",
+      "saved": "已儲存，之後還可以修改。",
+      "savedWithCutoff": "已儲存，在 {date} 之前還可以修改。",
+      "missing": "請回答每一個問題。",
+      "error": "無法儲存，請再試一次。",
+      "loginRequired": "請先登入，再填寫這個活動的選擇。",
+      "login": "登入",
+      "notFound": "找不到這個活動。",
+      "notEligible": "這個表單只提供給已付款或有免費名額的人。",
+      "noChoices": "這個活動沒有選擇表單。",
+      "back": "回到我的活動"
     },
     "editEvent": {
       "title": "編輯活動",

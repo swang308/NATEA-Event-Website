@@ -150,6 +150,7 @@
       }
     },
     "myEvents": {
+      "choicesLink": "Event choices (food, drink…)",
       "paymentConfirmation": "Are you sure you've sent the e-Transfer? The organizer will confirm your payment.",
       "payByEtransferTitle": "Pay by e-Transfer",
       "paymentInstructions": "Send {amount} by e-Transfer to {email}. After you send it, click “I've sent it” below.",
@@ -315,6 +316,30 @@
         "avatarRemove": "Remove photo",
         "useInitial": "Use initial letter instead"
       }
+    },
+    "choices": {
+      "title": "Your choices for {event}",
+      "intro": "Pick what you’d like. You can change your picks at any time.",
+      "introWithCutoff": "Pick what you’d like. You can change your picks until {date}.",
+      "closed": "The deadline for changing picks has passed. Here is what you chose.",
+      "forYou": "For you",
+      "forGuest": "For {name}",
+      "guestFallback": "your guest",
+      "pickOne": "Pick one",
+      "pickMany": "Pick one or more",
+      "notes": "Anything we should know? (for example allergies)",
+      "save": "Save my choices",
+      "saving": "Saving…",
+      "saved": "Saved. You can change this later.",
+      "savedWithCutoff": "Saved. You can change this until {date}.",
+      "missing": "Please answer every question.",
+      "error": "Could not save. Please try again.",
+      "loginRequired": "Log in to fill in your choices for this event.",
+      "login": "Log in",
+      "notFound": "We could not find this event.",
+      "notEligible": "This form is for people who have paid or have a free spot.",
+      "noChoices": "This event has no choices form.",
+      "back": "Back to my events"
     },
     "editEvent": {
       "title": "Edit event",

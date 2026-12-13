@@ -150,6 +150,7 @@
       }
     },
     "myEvents": {
+      "greeting": "嗨，{name}",
       "tabToDo": "{count} 項待辦",
       "tabToReview": "{count} 項待處理",
       "choicesResults": "選擇結果",
@@ -391,12 +392,21 @@
         "confirmRemoveCategory": "要刪除此類別嗎？參加者在此類別的選擇也會一併刪除。",
         "confirmRemoveDetail": "要刪除此細節嗎？參加者的相關選擇也會一併刪除。"
       },
+      "page": {
+        "title": "選擇表單：{event}",
+        "viewResults": "查看結果",
+        "backToEvent": "回到活動設定",
+        "editCardTitle": "選擇表單（餐點、飲料等）",
+        "editCardText": "詢問已付款的參加者想吃什麼、喝什麼。在獨立的頁面設定，並有自己的儲存按鈕。",
+        "editCardButton": "開啟選擇表單",
+        "editForm": "編輯表單"
+      },
       "results": {
         "title": "選擇結果：{event}",
         "noCutoff": "未設定截止時間",
         "cutoffUntil": "參加者可在 {date} 前修改選擇",
         "downloadCsv": "下載 CSV",
-        "noForm": "此活動尚未建立選擇表單，請到編輯頁面新增。",
+        "noForm": "此活動尚未建立選擇表單，請點上方的「編輯表單」新增。",
         "peopleComing": "參加人數",
         "answered": "已回答",
         "notYet": "尚未回答",
@@ -413,7 +423,7 @@
         "notesOne": "{count} 人留下備註（例如過敏）。請查看備註欄。",
         "notesMany": "{count} 人留下備註（例如過敏）。請查看備註欄。",
         "notAnsweredTitle": "尚未回答（{count}）",
-        "deadlinePassed": "截止時間已過。若要再次寄信，請到編輯頁面設定較晚的截止時間。",
+        "deadlinePassed": "截止時間已過。若要再次寄信，請點「編輯表單」設定較晚的截止時間。",
         "back": "回到我的活動",
         "loginRequired": "請先登入以查看選擇結果。",
         "login": "登入",

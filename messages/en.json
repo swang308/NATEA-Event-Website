@@ -150,6 +150,7 @@
       }
     },
     "myEvents": {
+      "greeting": "Hi {name}",
       "tabToDo": "{count} to do",
       "tabToReview": "{count} to review",
       "choicesResults": "Choices results",
@@ -391,12 +392,21 @@
         "confirmRemoveCategory": "Remove this category? People’s picks for it will be deleted too.",
         "confirmRemoveDetail": "Remove this detail? People’s picks for it will be deleted too."
       },
+      "page": {
+        "title": "Choices form: {event}",
+        "viewResults": "View results",
+        "backToEvent": "Back to event details",
+        "editCardTitle": "Choices form (food, drink, anything)",
+        "editCardText": "Ask paid attendees what they want to eat and drink. This is set up on its own page, with its own Save button.",
+        "editCardButton": "Open the choices form",
+        "editForm": "Edit the form"
+      },
       "results": {
         "title": "Choices: {event}",
         "noCutoff": "No cutoff date",
         "cutoffUntil": "People can change picks until {date}",
         "downloadCsv": "Download CSV",
-        "noForm": "This event has no choices form yet. Add one on the Edit page.",
+        "noForm": "This event has no choices form yet. Use “Edit the form” above to add one.",
         "peopleComing": "People coming",
         "answered": "Answered",
         "notYet": "Not yet",
@@ -413,7 +423,7 @@
         "notesOne": "{count} person left a note (for example allergies). Check the Notes column.",
         "notesMany": "{count} people left notes (for example allergies). Check the Notes column.",
         "notAnsweredTitle": "Not answered yet ({count})",
-        "deadlinePassed": "The deadline has passed. To email people again, set a later cutoff date on the Edit page.",
+        "deadlinePassed": "The deadline has passed. To email people again, set a later cutoff date in “Edit the form”.",
         "back": "Back to My events",
         "loginRequired": "Please log in to see the choices.",
         "login": "Log in",

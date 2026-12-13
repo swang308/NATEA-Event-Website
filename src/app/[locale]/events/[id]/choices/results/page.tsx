@@ -69,11 +69,16 @@ export default async function ChoicesResultsPage({ params }: Props) {
             {results.cutoffAt ? t("cutoffUntil", { date: dateFormat.format(new Date(results.cutoffAt)) }) : t("noCutoff")}
           </p>
         </div>
-        {results.categories.length > 0 && results.people.length > 0 && (
-          <a href={`/api/events/${id}/choices/export`} className="rounded-full border border-purple px-5 py-2.5 text-sm font-bold text-purple">
-            {t("downloadCsv")}
-          </a>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/events/${id}/choices/setup`} className="rounded-full border border-line bg-white px-5 py-2.5 text-sm font-bold text-purple">
+            {tAdmin("page.editForm")}
+          </Link>
+          {results.categories.length > 0 && results.people.length > 0 && (
+            <a href={`/api/events/${id}/choices/export`} className="rounded-full border border-purple px-5 py-2.5 text-sm font-bold text-purple">
+              {t("downloadCsv")}
+            </a>
+          )}
+        </div>
       </div>
 
       {results.categories.length === 0 ? (

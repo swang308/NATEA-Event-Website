@@ -32,7 +32,7 @@ export async function POST(_request: Request, { params }: Props) {
 
   const results = await getChoiceResults(admin, eventId);
   if (!results) return fail("Event not found", 404);
-  if (results.categories.length === 0) return fail("Add the choices form first (on the Edit page).");
+  if (results.categories.length === 0) return fail("Add the choices form first (use “Edit the form” on the results page).");
   if (results.cutoffAt && new Date(results.cutoffAt) <= new Date()) return fail("The deadline for picks has passed. Change the cutoff date first.");
 
   // A safety net against double clicks: at most one send every 10 minutes.

@@ -6,9 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 import { DeleteEventButton } from "@/components/DeleteEventButton";
 import { CancelEventButton } from "@/components/CancelEventButton";
 import { connection } from "next/server";
-import { createClient as createAdminClient } from "@supabase/supabase-js";
-import { ChoicesManager, type ChoicesManagerLabels } from "@/components/ChoicesManager";
-import { getEventChoices } from "@/lib/choices";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -69,14 +66,6 @@ export default async function EditEventPage({ params }: Props) {
       <h1 className="display mt-8 text-3xl font-extrabold">{t("notOrganizer")}</h1><p className="mt-4 text-muted">{t("notOrganizerDescription")}</p><Link href="/my-events" className="mt-8 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{t("backToMyEvents")}</Link></section></main>;
   }
 
-  // The choices form (food, drink...) is read on the server with the service key; we already checked canEdit above.
-  const admin = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
-  const [choiceCategories, { data: choicesRow }] = await Promise.all([
-    getEventChoices(admin, id),
-    admin.from("events").select("choices_cutoff_at").eq("id", id).maybeSingle(),
-  ]);
-  const choicesCutoff = choicesRow?.choices_cutoff_at ? toTorontoInput(choicesRow.choices_cutoff_at) : "";
-
   const startsAt = toTorontoInput(event.starts_at);
   const endsAt = event.ends_at
     ? toTorontoInput(event.ends_at)
@@ -89,5 +78,9 @@ export default async function EditEventPage({ params }: Props) {
     <h1 className="display mt-8 text-4xl font-extrabold">{t("title")}</h1><p className="mt-4 text-muted">{t("description")}</p><EventForm eventId={id} initial={{
       title: event.title, category: event.category, startsAt, endsAt, location: event.location,
       locationType: event.location_type ?? "in_person", meetingUrl: event.meeting_url ?? null, priceCad: event.price_cad, capacity: event.capacity, etransferEmail: event.etransfer_email, paymentDeadline: localDeadline, description: event.description, includedText: event.included_text ?? null, whatToBring: event.what_to_bring ?? null, agenda: event.agenda, status: event.status, imageUrl: event.image_url
-    }} labels={t.raw("form") as never} canPublish={isAdmin} /><ChoicesManager labels={tChoices.raw("setup") as ChoicesManagerLabels} eventId={id} initialCategories={choiceCategories} initialCutoff={choicesCutoff} /><div className="mt-10 flex flex-wrap gap-3 border-t border-line pt-6">{event.status === "published" && event.organizer_id === user.id && <CancelEventButton eventId={id} label={t("cancel")} confirmation={t("cancelConfirmation")} working={t("cancelWorking")} error={t("cancelError")} />}<DeleteEventButton eventId={id} label={t("delete")} confirmation={t("deleteConfirmation")} working={t("deleteWorking")} error={t("deleteError")} /></div></section></main>;
+    }} labels={t.raw("form") as never} canPublish={isAdmin} /><div className="mt-10 rounded-2xl border border-line bg-bg2 p-5">
+      <h2 className="display text-xl font-extrabold">{tChoices("page.editCardTitle")}</h2>
+      <p className="mt-2 text-sm text-muted">{tChoices("page.editCardText")}</p>
+      <Link href={`/events/${id}/choices/setup`} className="mt-4 inline-flex rounded-full border border-purple px-5 py-2.5 text-sm font-bold text-purple">{tChoices("page.editCardButton")}</Link>
+    </div><div className="mt-10 flex flex-wrap gap-3 border-t border-line pt-6">{event.status === "published" && event.organizer_id === user.id && <CancelEventButton eventId={id} label={t("cancel")} confirmation={t("cancelConfirmation")} working={t("cancelWorking")} error={t("cancelError")} />}<DeleteEventButton eventId={id} label={t("delete")} confirmation={t("deleteConfirmation")} working={t("deleteWorking")} error={t("deleteError")} /></div></section></main>;
 }

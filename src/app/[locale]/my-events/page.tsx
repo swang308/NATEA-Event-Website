@@ -292,7 +292,7 @@ export default async function MyEventsPage({ params, searchParams }: Props) {
   return (
     <main className="min-h-screen bg-bg2 py-10"><div className="container">
       <div className="flex flex-wrap items-end justify-between gap-5"><div>
-        <h1 className="display mt-10 text-4xl font-extrabold">{t("title")}</h1><p className="mt-2 text-muted">{profile?.display_name || user.email}</p></div><div className="flex gap-3">{isAdmin && <Link href="/admin/events" className="rounded-full border border-purple px-5 py-3 font-bold text-purple">{locale === "zh-TW" ? "管理" : "Admin"}</Link>}<Link href="/profile" className="rounded-full border border-purple px-5 py-3 font-bold text-purple">{t("profile")}</Link><Link href="/events/new" className="rounded-full bg-purple px-5 py-3 font-bold !text-white">{t("host")}</Link></div>
+        <h1 className="display mt-10 text-4xl font-extrabold">{t("title")}</h1><p className="mt-2 text-muted">{t("greeting", { name: profile?.display_name || user.email || "" })}</p></div><div className="flex gap-3">{isAdmin && <Link href="/admin/events" className="rounded-full border border-purple px-5 py-3 font-bold text-purple">{locale === "zh-TW" ? "管理" : "Admin"}</Link>}<Link href="/profile" className="rounded-full border border-purple px-5 py-3 font-bold text-purple">{t("profile")}</Link><Link href="/events/new" className="rounded-full bg-purple px-5 py-3 font-bold !text-white">{t("host")}</Link></div>
       </div>
       {showTabs ? (
         <MyEventsTabs tabs={tabList} initialTab={initialTab} going={goingPanel} organizing={organizingPanel} payments={paymentsPanel} />

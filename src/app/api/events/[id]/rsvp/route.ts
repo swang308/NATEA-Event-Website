@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { sendRsvpConfirmationEmail, sendRefundRequestedEmail, sendRsvpCancelledEmail, sendCancelConfirmationEmail } from "@/lib/brevo";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { clearChoicesForRsvp } from "@/lib/choices";
+import { siteLink } from "@/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -11,7 +12,7 @@ async function notifyOrganizerOfCancel(eventId: string, userId: string, userEmai
     const adminClient = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
     const { data: event } = await adminClient.from("events").select("title, organizer_id, starts_at").eq("id", eventId).single();
     const { data: attendee } = await adminClient.from("profiles").select("email, display_name").eq("id", userId).maybeSingle();
-    const { data: organizer } = await adminClient.from("profiles").select("email, display_name").eq("id", event?.organizer_id).maybeSingle();
+    const { data: organizer } = await adminClient.from("profiles").select("email, display_name, preferred_language").eq("id", event?.organizer_id).maybeSingle();
     const eventDate = event ? new Date(event.starts_at).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" }) : "";
     if (event && organizer?.email) {
       await sendRsvpCancelledEmail({
@@ -19,7 +20,7 @@ async function notifyOrganizerOfCancel(eventId: string, userId: string, userEmai
         attendeeName: attendee?.display_name ?? "An attendee",
         attendeeEmail: attendee?.email ?? userEmail ?? "",
         eventTitle: event.title, eventDate, wasPaid,
-        eventUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/en/events/${eventId}`,
+        eventUrl: siteLink(`/events/${eventId}`, organizer.preferred_language),
       });
     }
     const attendeeEmail = attendee?.email ?? userEmail;
@@ -100,7 +101,7 @@ export async function POST(request: Request, { params }: Props) {
   try {
     const { data: attendeeProfile } = await supabase
       .from("profiles")
-      .select("email, display_name")
+      .select("email, display_name, preferred_language")
       .eq("id", user.id)
       .maybeSingle();
     const { data: organizerProfile } = await adminClient
@@ -117,7 +118,7 @@ export async function POST(request: Request, { params }: Props) {
         eventTitle: event.title,
         eventDate: new Date(event.starts_at).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" }),
         eventLocation: event.location_type === "online" ? "Online" : event.location,
-        eventUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/en/events/${event.id}`,
+        eventUrl: siteLink(`/events/${event.id}`, attendeeProfile?.preferred_language),
         totalCents: event.price_cad * 100 * (1 + plusOnes),
         guestName: plusOnes > 0 ? plusOneName : null,
         etransferEmail: organizerProfile?.etransfer_email ?? organizerProfile?.email ?? null,
@@ -180,7 +181,7 @@ export async function PATCH(request: Request, { params }: Props) {
       const adminClient = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
       const { data: event } = await adminClient.from("events").select("title, organizer_id, price_cad, starts_at").eq("id", id).single();
       const { data: attendee } = await adminClient.from("profiles").select("email, display_name").eq("id", user.id).maybeSingle();
-      const { data: organizer } = await adminClient.from("profiles").select("email, display_name").eq("id", event?.organizer_id).maybeSingle();
+      const { data: organizer } = await adminClient.from("profiles").select("email, display_name, preferred_language").eq("id", event?.organizer_id).maybeSingle();
       if (event && organizer?.email) {
         await sendRefundRequestedEmail({
           toEmail: organizer.email, toName: organizer.display_name ?? "there",
@@ -188,7 +189,7 @@ export async function PATCH(request: Request, { params }: Props) {
           refundEmail, eventTitle: event.title,
           eventDate: new Date(event.starts_at).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" }),
           amount: `$${event.price_cad * (1 + (rsvp.plus_ones ?? 0))} CAD`,
-          reviewUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/en/my-events`,
+          reviewUrl: siteLink("/my-events?tab=organizing", organizer.preferred_language),
         });
       }
       // Attendee confirmation only (host already got the refund email above)

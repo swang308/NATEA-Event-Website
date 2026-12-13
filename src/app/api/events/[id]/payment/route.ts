@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/stripe";
 import { getProfileEmailRecipient, sendBrevoEmail, sendPaymentConfirmedEmail, sendPaymentReportedEmail, sendRefundConfirmedEmail } from "@/lib/brevo";
+import { siteLink } from "@/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -106,7 +107,7 @@ export async function POST(request: Request, { params }: Props) {
           deadline: eventInfo?.payment_deadline
             ? new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" }).format(new Date(eventInfo.payment_deadline))
             : "the event deadline",
-          reviewUrl: `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/en/my-events`,
+          reviewUrl: siteLink("/my-events?tab=organizing", organizer.locale),
         });
       } catch (emailError) {
         console.error("Payment confirmation email failed.", emailError);
@@ -126,7 +127,7 @@ export async function POST(request: Request, { params }: Props) {
             ? new Date(eventInfo.starts_at).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" })
             : "",
           eventLocation: eventInfo?.location_type === "online" ? "Online" : (eventInfo?.location ?? ""),
-          eventUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/en/events/${id}`,
+          eventUrl: siteLink(`/events/${id}`, recipient.locale),
           totalCents: (eventInfo?.price_cad ?? 0) * 100 * (1 + (rsvp.plus_ones ?? 0)),
           guestName: rsvp.plus_ones > 0 ? rsvp.plus_one_name : null,
         });

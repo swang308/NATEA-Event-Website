@@ -1,4 +1,4 @@
-type EmailRecipient = { email: string; name?: string };
+type EmailRecipient = { email: string; name?: string; locale?: string };
 import { createClient } from "@supabase/supabase-js";
 
 // Makes text safe to put inside email HTML. A name like "<b>Hi</b>" then shows as plain text instead of being treated as HTML.
@@ -22,7 +22,7 @@ export async function sendBrevoEmail(subject: string, recipients: EmailRecipient
   const response = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "accept": "application/json", "api-key": apiKey, "content-type": "application/json" },
-    body: JSON.stringify({ sender: { email: senderEmail, name: senderName }, to: recipients, subject, htmlContent }),
+    body: JSON.stringify({ sender: { email: senderEmail, name: senderName }, to: recipients.map(({ email, name }) => ({ email, name })), subject, htmlContent }),
   });
   if (!response.ok) throw new Error(`Brevo email failed: ${response.status}`);
 }
@@ -45,9 +45,9 @@ export async function getAdminEmailRecipients(): Promise<EmailRecipient[]> {
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return [];
   const adminClient = createClient(url, serviceKey);
-  const { data: admins, error } = await adminClient.from("profiles").select("email, display_name").eq("role", "admin");
+  const { data: admins, error } = await adminClient.from("profiles").select("email, display_name, preferred_language").eq("role", "admin");
   if (error) throw new Error(`Unable to load admin recipients: ${error.message}`);
-  return (admins ?? []).map((admin) => ({ email: admin.email, name: admin.display_name }));
+  return (admins ?? []).map((admin) => ({ email: admin.email, name: admin.display_name, locale: admin.preferred_language }));
 }
 
 export async function getProfileEmailRecipient(userId: string): Promise<EmailRecipient | null> {
@@ -55,9 +55,9 @@ export async function getProfileEmailRecipient(userId: string): Promise<EmailRec
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !serviceKey) return null;
   const adminClient = createClient(url, serviceKey);
-  const { data: profile, error } = await adminClient.from("profiles").select("email, display_name").eq("id", userId).maybeSingle();
+  const { data: profile, error } = await adminClient.from("profiles").select("email, display_name, preferred_language").eq("id", userId).maybeSingle();
   if (error) throw new Error(`Unable to load profile recipient: ${error.message}`);
-  return profile ? { email: profile.email, name: profile.display_name } : null;
+  return profile ? { email: profile.email, name: profile.display_name, locale: profile.preferred_language } : null;
 }
 
 export async function sendPaymentReminderEmail({

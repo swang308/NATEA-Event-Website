@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { sendCohostInviteEmail } from "@/lib/brevo";
+import { siteLink } from "@/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -46,9 +47,9 @@ export async function POST(request: Request, { params }: Props) {
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
   const { data: organizerProfile } = await admin.from("profiles").select("display_name, email").eq("id", user.id).maybeSingle();
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
   const eventDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" }).format(new Date(event.starts_at));
-  const acceptUrl = `${siteUrl}/en/events/${eventId}/cohosts/accept?token=${cohost.invite_token}`;
+  const { data: invitedProfile } = profile?.id ? await admin.from("profiles").select("preferred_language").eq("id", profile.id).maybeSingle() : { data: null };
+  const acceptUrl = siteLink(`/events/${eventId}/cohosts/accept?token=${cohost.invite_token}`, invitedProfile?.preferred_language);
 
   try {
     await sendCohostInviteEmail({

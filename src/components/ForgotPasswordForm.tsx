@@ -21,7 +21,7 @@ export function ForgotPasswordForm({ locale, labels }: { locale: string; labels:
     try {
       const supabase = createClient();
       const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/${locale}/auth/callback?next=/${locale}/auth/reset-password`,
+        redirectTo: `${window.location.origin}/${locale}/auth/callback?next=/${locale}/auth/reset-password`,
       });
       if (resetError) throw resetError;
       window.location.assign(`/${locale}/auth/reset-password?email=${encodeURIComponent(email)}`);

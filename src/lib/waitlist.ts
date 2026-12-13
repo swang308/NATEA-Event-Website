@@ -1,11 +1,11 @@
 import { createClient } from "@supabase/supabase-js";
 import { sendWaitlistPromotedEmail } from "@/lib/brevo";
 import { clearChoicesForRsvp } from "@/lib/choices";
+import { siteLink } from "@/lib/site";
 
 export async function promoteNextWaitlisted(eventId: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   if (!url || !serviceKey) return null;
   const admin = createClient(url, serviceKey);
 
@@ -49,7 +49,7 @@ export async function promoteNextWaitlisted(eventId: string) {
   try {
     const { data: profile } = await admin
       .from("profiles")
-      .select("email, display_name")
+      .select("email, display_name, preferred_language")
       .eq("id", entry.user_id)
       .maybeSingle();
     if (profile) {
@@ -59,7 +59,7 @@ export async function promoteNextWaitlisted(eventId: string) {
         eventTitle: event.title,
         eventDate: new Date(event.starts_at).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" }),
         eventLocation: event.location_type === "online" ? "Online" : event.location,
-        eventUrl: `${siteUrl}/events/${event.id}`,
+        eventUrl: siteLink(`/events/${event.id}`, profile.preferred_language),
         // Free events have nothing to pay, so pass no amount (the email then skips the e-Transfer request).
         amount: event.price_cad === 0 ? null : `$${event.price_cad * (1 + (entry.plus_ones ?? 0))} CAD`,
       });

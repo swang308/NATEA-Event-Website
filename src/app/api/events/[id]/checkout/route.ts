@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/stripe";
+import { getSiteUrl } from "@/lib/site";
 
 export async function POST(
   request: NextRequest,
@@ -53,8 +54,7 @@ export async function POST(
   // Locale for the success / cancel URLs, from the page the user came from
   const referer = request.headers.get("referer") || "";
   const locale = referer.includes("/zh-TW") ? "zh-TW" : "en";
-  const siteUrl =
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  const siteUrl = getSiteUrl();
 
   const session = await stripe.checkout.sessions.create({
     mode: "payment",

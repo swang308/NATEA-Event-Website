@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminEmailRecipients, sendEventApprovalEmail, sendPublishedEventAnnouncement } from "@/lib/brevo";
+import { siteLink } from "@/lib/site";
 
 const categories = new Set(["Workshop", "Panel", "Social", "Study Group"]);
 const statuses = new Set(["draft", "pending", "published"]);
@@ -168,7 +169,6 @@ async function notifyAdminsOfSubmission({
 }) {
   const admins = await getAdminEmailRecipients();
   const eventDate = startsAt.toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" });
-  const reviewUrl = `${process.env.NEXT_PUBLIC_SITE_URL}/en/admin/events`;
   for (const admin of admins) {
     await sendEventApprovalEmail({
       toEmail: admin.email,
@@ -179,7 +179,7 @@ async function notifyAdminsOfSubmission({
       eventLocation: locationType === "online" ? "Online" : location,
       priceCents: priceCad * 100,
       capacity,
-      reviewUrl,
+      reviewUrl: siteLink("/admin/events", admin.locale),
     });
   }
 }

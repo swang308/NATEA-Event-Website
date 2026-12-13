@@ -10,6 +10,7 @@ import { connection } from "next/server";
 import { CohostManager } from "@/components/CohostManager";
 import { getEventHosts } from "@/lib/cohosts";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
+import { LINE_GROUP_URL, siteLink } from "@/lib/site";
 
 export const instant = false;
 
@@ -75,7 +76,7 @@ export default async function EventDetailPage({ params }: Props) {
   ].join("\r\n");
   const icsUrl = `data:text/calendar;charset=utf8,${encodeURIComponent(icsContent)}`;
 
-  const eventUrl = `${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/${locale}/events/${id}`;
+  const eventUrl = siteLink(`/events/${id}`, locale);
   const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(eventUrl)}`;
 
   return (
@@ -205,7 +206,7 @@ export default async function EventDetailPage({ params }: Props) {
           </div>
           <div className="grid gap-6 border-t border-line p-8 md:grid-cols-2 lg:grid-cols-4 md:p-12">
             <section className="rounded-2xl border border-line bg-bg2 p-6"><h2 className="display text-xl font-extrabold">{t("organizer")}</h2><p className="mt-3 font-bold">{organizer?.display_name || t("organizerFallback")}</p>{event.price_cad > 0 && event.etransfer_email && <div className="mt-3 flex items-start gap-2 text-sm"><span className="min-w-0 break-all leading-5 text-muted">{event.etransfer_email}</span><CopyButton value={event.etransfer_email} label={t("copy")} copiedLabel={t("copied")} /></div>}<p className="mt-3 text-xs leading-5 text-muted">{event.price_cad === 0 ? t("freeOrganizerNote") : t("organizerNote")}</p></section>
-            <section className="rounded-2xl border border-line bg-bg2 p-6"><h2 className="display text-xl font-extrabold">{t("discuss")}</h2><p className="mt-3 text-sm leading-6 text-muted">{t("lineButton") === "Open Line" ? "Chat with other attendees in the NATEA Line group." : "在 NATEA Line 群組和其他參加者聊天。"}</p><a href="https://line.me/ti/g/M8agqVHJnT" target="_blank" rel="noreferrer" className="mt-4 inline-flex w-full justify-center whitespace-nowrap rounded-full border border-teal bg-white px-5 py-3 text-sm font-bold text-teal-d">{t("lineButton")}</a>
+            <section className="rounded-2xl border border-line bg-bg2 p-6"><h2 className="display text-xl font-extrabold">{t("discuss")}</h2><p className="mt-3 text-sm leading-6 text-muted">{t("lineButton") === "Open Line" ? "Chat with other attendees in the NATEA Line group." : "在 NATEA Line 群組和其他參加者聊天。"}</p><a href={LINE_GROUP_URL} target="_blank" rel="noreferrer" className="mt-4 inline-flex w-full justify-center whitespace-nowrap rounded-full border border-teal bg-white px-5 py-3 text-sm font-bold text-teal-d">{t("lineButton")}</a>
             </section>
             <section className="rounded-2xl border border-line bg-bg2 p-6"><h2 className="display text-xl font-extrabold">{t("calendar")}</h2><p className="mt-3 text-sm leading-6 text-muted">{t("addToCalendar") === "Add to Google Calendar" ? "Save the date so you don't miss it." : "把活動加入行事曆，不要錯過。"}</p>
               <a href={calendarUrl} target="_blank" rel="noreferrer" className="mt-4 inline-flex w-full justify-center whitespace-nowrap rounded-full bg-purple px-5 py-3 text-sm font-bold text-white" style={{ color: "#fff" }}>{t("addToCalendar")}</a>

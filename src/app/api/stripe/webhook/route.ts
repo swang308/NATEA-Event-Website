@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
+import { siteLink } from "@/lib/site";
 import {
   getProfileEmailRecipient,
   sendPaymentConfirmedEmail,
@@ -122,7 +123,7 @@ export async function POST(request: Request) {
           eventRow.location_type === "online"
             ? "Online"
             : eventRow.location ?? "",
-        eventUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/en/events/${eventId}`,
+        eventUrl: siteLink(`/events/${eventId}`, recipient.locale),
         totalCents:
           (eventRow.price_cad ?? 0) * 100 * (1 + (rsvp.plus_ones ?? 0)),
         guestName:

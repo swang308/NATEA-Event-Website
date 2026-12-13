@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { EventCard, EventCardLabels } from "@/components/EventCard";
 import { getPublishedEvents } from "@/lib/events";
 import { routing } from "@/i18n/routing";
+import { LINE_GROUP_URL } from "@/lib/site";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -99,7 +100,7 @@ export default async function Home({ params, searchParams }: Props) {
             <p className="mb-3 text-sm font-bold uppercase tracking-[.18em] text-teal-d">{t("line.eyebrow")}</p>
             <h2 className="display text-4xl font-extrabold">{t("line.title")}</h2>
             <p className="mt-4 max-w-md text-lg leading-8 text-muted">{t("line.description")}</p>
-            <a href="https://line.me/ti/g/M8agqVHJnT" target="_blank" rel="noreferrer" className="mt-8 inline-flex rounded-full bg-[#06c755] px-6 py-3.5 font-bold text-white transition hover:opacity-90">{t("line.join")}</a>
+            <a href={LINE_GROUP_URL} target="_blank" rel="noreferrer" className="mt-8 inline-flex rounded-full bg-[#06c755] px-6 py-3.5 font-bold text-white transition hover:opacity-90">{t("line.join")}</a>
           </div>
           <div className="flex flex-col items-center rounded-2xl border border-line bg-white p-8 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -1,4 +1,5 @@
 import { Link } from "@/i18n/navigation";
+import { LINE_GROUP_URL } from "@/lib/site";
 
 export function SiteFooter({ locale }: { locale: string }) {
   return (
@@ -11,7 +12,7 @@ export function SiteFooter({ locale }: { locale: string }) {
         <p className="text-sm text-muted">{locale === "zh-TW" ? "在多倫多，一起學習。" : "Learn together, in Toronto."}</p>
         <div className="flex items-center gap-5 text-sm font-bold">
           <Link href="/events" className="text-ink hover:text-purple">{locale === "zh-TW" ? "活動" : "Events"}</Link>
-          <a href="https://line.me/ti/g/M8agqVHJnT" target="_blank" rel="noreferrer" className="text-ink hover:text-purple">Line</a>
+          <a href={LINE_GROUP_URL} target="_blank" rel="noreferrer" className="text-ink hover:text-purple">Line</a>
         </div>
       </div>
     </footer>

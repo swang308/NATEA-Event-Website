@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { canEditEvent } from "@/lib/cohosts";
 import { getChoiceResults } from "@/lib/choiceResults";
 import { sendChoicesFormEmail } from "@/lib/brevo";
+import { siteLink } from "@/lib/site";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -45,10 +46,9 @@ export async function POST(_request: Request, { params }: Props) {
 
   const { data: rsvps } = await admin.from("rsvps").select("id, user_id, plus_ones").in("id", rsvpIds);
   const userIds = [...new Set((rsvps ?? []).map((row) => row.user_id))];
-  const { data: profiles } = await admin.from("profiles").select("id, email, display_name").in("id", userIds);
+  const { data: profiles } = await admin.from("profiles").select("id, email, display_name, preferred_language").in("id", userIds);
   const profileById = new Map((profiles ?? []).map((row) => [row.id, row]));
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
   const dateText = new Intl.DateTimeFormat("en-CA", { dateStyle: "full", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(event.starts_at));
   const cutoffText = results.cutoffAt
     ? new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(results.cutoffAt))
@@ -68,7 +68,7 @@ export async function POST(_request: Request, { params }: Props) {
         toName: person.display_name || "there",
         eventTitle: results.eventTitle,
         eventDate: dateText,
-        choicesUrl: `${siteUrl}/en/events/${eventId}/choices`,
+        choicesUrl: siteLink(`/events/${eventId}/choices`, person.preferred_language),
         cutoffText,
         hasGuest: (rsvp.plus_ones ?? 0) > 0,
         isReminder: Boolean(results.formSentAt),

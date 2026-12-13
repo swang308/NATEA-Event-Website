@@ -38,7 +38,7 @@ export default async function ChoicesResultsPage({ params }: Props) {
   const message = (text: string, href: "/login" | "/my-events", label: string) => (
     <Card>
       <p className="mt-8 text-muted">{text}</p>
-      <Link href={href === "/login" ? { pathname: "/login", query: { next: `/${locale}/events/${id}/choices/results` } } : href} className="mt-6 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{label}</Link>
+      <Link href={href === "/login" ? { pathname: "/login", query: { next: `/${locale}/events/${id}/choices/results` } } : { pathname: "/my-events", query: { tab: "organizing" } }} className="mt-6 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{label}</Link>
     </Card>
   );
 
@@ -191,7 +191,7 @@ export default async function ChoicesResultsPage({ params }: Props) {
         </>
       )}
 
-      <Link href="/my-events" className="mt-8 inline-flex text-sm font-bold text-purple underline">{t("back")}</Link>
+      <Link href={{ pathname: "/my-events", query: { tab: "organizing" } }} className="mt-8 inline-flex text-sm font-bold text-purple underline">{t("back")}</Link>
     </Card>
   );
 }

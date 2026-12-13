@@ -150,6 +150,8 @@
       }
     },
     "myEvents": {
+      "tabToDo": "{count} to do",
+      "tabToReview": "{count} to review",
       "choicesResults": "Choices results",
       "choicesTitle": "Your choices for this event",
       "choicesTodo": "You haven\u2019t chosen yet.",

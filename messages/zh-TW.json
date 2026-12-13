@@ -321,7 +321,7 @@
       "title": "「{event}」的選擇",
       "intro": "請選擇你想要的項目，之後也可以隨時修改。",
       "introWithCutoff": "請選擇你想要的項目，在 {date} 之前都可以修改。",
-      "closed": "修改期限已過，以下是你選的內容。",
+      "closed": "修改期限（{date}）已過，以下是你選的內容。",
       "forYou": "你的選擇",
       "forGuest": "{name} 的選擇",
       "guestFallback": "你的同行者",

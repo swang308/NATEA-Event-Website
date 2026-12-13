@@ -321,7 +321,7 @@
       "title": "Your choices for {event}",
       "intro": "Pick what you’d like. You can change your picks at any time.",
       "introWithCutoff": "Pick what you’d like. You can change your picks until {date}.",
-      "closed": "The deadline for changing picks has passed. Here is what you chose.",
+      "closed": "The deadline for changing picks ({date}) has passed. Here is what you chose.",
       "forYou": "For you",
       "forGuest": "For {name}",
       "guestFallback": "your guest",

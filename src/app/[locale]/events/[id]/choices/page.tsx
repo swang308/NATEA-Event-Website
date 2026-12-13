@@ -80,7 +80,7 @@ export default async function EventChoicesPage({ params }: Props) {
   const cutoff = event.choices_cutoff_at ? new Date(event.choices_cutoff_at) : null;
   const closed = Boolean(cutoff && cutoff <= now);
   const intro = closed
-    ? t("closed")
+    ? t("closed", { date: dateFormat.format(cutoff!) })
     : cutoff
       ? t("introWithCutoff", { date: dateFormat.format(cutoff) })
       : t("intro");

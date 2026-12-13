@@ -150,7 +150,7 @@
       }
     },
     "myEvents": {
-      "greeting": "Hi {name}",
+      "greeting": "Hi {name}, welcome back! Here’s everything for your events, we would like to see you soon!",
       "tabToDo": "{count} to do",
       "tabToReview": "{count} to review",
       "choicesResults": "Choices results",

@@ -150,7 +150,7 @@
       }
     },
     "myEvents": {
-      "greeting": "嗨，{name}",
+      "greeting": "嗨，{name}！歡迎回來，這裡是你的所有活動，期待很快見到你！",
       "tabToDo": "{count} 項待辦",
       "tabToReview": "{count} 項待處理",
       "choicesResults": "選擇結果",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useRouter } from "@/i18n/navigation";
 
 // A detail is a dropdown under an option, for example "Sugar" with the choices 70%, 50%, no sugar.
 // The organizer types the choices one per line in a text box.
@@ -33,6 +34,7 @@ export function ChoicesManager({
   initialCutoff: string;
   labels: ChoicesManagerLabels;
 }) {
+  const router = useRouter();
   const counter = useRef(0);
   const newKey = () => `new-${counter.current++}`;
   const toState = (list: SavedCategory[]): Category[] =>
@@ -141,6 +143,9 @@ export function ChoicesManager({
     setCategories(toState(data.categories as SavedCategory[]));
     setIsError(false);
     setMessage(labels.saved);
+    // Show "Saved." for a moment, then go back to My events, on the "Events I’m organizing" tab.
+    setBusy(true);
+    setTimeout(() => router.push({ pathname: "/my-events", query: { tab: "organizing" } }), 1200);
   }
 
   return (

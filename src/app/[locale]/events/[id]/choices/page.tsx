@@ -53,17 +53,25 @@ export default async function EventChoicesPage({ params }: Props) {
   if (categories.length === 0) return message(t("noChoices"), "/my-events", t("back"));
 
   const [{ data: answerRows }, { data: noteRows }] = await Promise.all([
-    admin.from("event_choice_answers").select("person, category_id, option_id").eq("rsvp_id", rsvp.id),
+    admin.from("event_choice_answers").select("id, person, category_id, option_id").eq("rsvp_id", rsvp.id),
     admin.from("event_choice_notes").select("person, note").eq("rsvp_id", rsvp.id),
   ]);
 
+  const answerIds = (answerRows ?? []).map((row) => row.id);
+  const { data: detailRows } = answerIds.length
+    ? await admin.from("event_choice_answer_details").select("answer_id, detail_id, value_id").in("answer_id", answerIds)
+    : { data: [] as { answer_id: string; detail_id: string; value_id: string }[] };
+
   const initial = {
-    attendee: { selected: {} as Record<string, string[]>, note: "" },
-    guest: { selected: {} as Record<string, string[]>, note: "" },
+    attendee: { selected: {} as Record<string, string[]>, details: {} as Record<string, Record<string, string>>, note: "" },
+    guest: { selected: {} as Record<string, string[]>, details: {} as Record<string, Record<string, string>>, note: "" },
   };
   for (const row of answerRows ?? []) {
     const person = row.person === "guest" ? "guest" : "attendee";
     (initial[person].selected[row.category_id] ??= []).push(row.option_id);
+    for (const detail of (detailRows ?? []).filter((item) => item.answer_id === row.id)) {
+      (initial[person].details[row.option_id] ??= {})[detail.detail_id] = detail.value_id;
+    }
   }
   // A category that is now "pick one" shows only one pick, even if more were saved earlier.
   for (const category of categories) {
@@ -105,6 +113,9 @@ export default async function EventChoicesPage({ params }: Props) {
           saving: t("saving"),
           saved: cutoff ? t("savedWithCutoff", { date: dateFormat.format(cutoff) }) : t("saved"),
           missing: t("missing"),
+          missingDetail: t("missingDetail"),
+          optional: t("detailOptional"),
+          choose: t("detailChoose"),
           error: t("error"),
         }}
       />

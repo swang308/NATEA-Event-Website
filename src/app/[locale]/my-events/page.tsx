@@ -64,7 +64,7 @@ export default async function MyEventsPage({ params }: Props) {
     ? await Promise.all([
         admin.from("event_choice_categories").select("id, event_id, name").in("event_id", myRsvps.map((row) => row.event_id)).order("sort_order", { ascending: true }),
         admin.from("events").select("id, choices_cutoff_at").in("id", myRsvps.map((row) => row.event_id)),
-        admin.from("event_choice_answers").select("rsvp_id, person, category_id, option_id").in("rsvp_id", myRsvps.map((row) => row.id)),
+        admin.from("event_choice_answers").select("id, rsvp_id, person, category_id, option_id").in("rsvp_id", myRsvps.map((row) => row.id)),
       ])
     : [noRows, noRows, noRows];
   const optionIds = [...new Set((answerRows ?? []).map((row) => row.option_id))];
@@ -72,9 +72,23 @@ export default async function MyEventsPage({ params }: Props) {
     ? await admin.from("event_choice_options").select("id, label").in("id", optionIds)
     : noRows;
   const optionLabel = new Map((optionRows ?? []).map((row) => [row.id, row.label]));
+  // The details of each pick (for example sugar and ice), shown in brackets after the option.
+  const pickedAnswerIds = (answerRows ?? []).map((row) => row.id);
+  const { data: answerDetailRows } = pickedAnswerIds.length
+    ? await admin.from("event_choice_answer_details").select("answer_id, detail_id, value_id").in("answer_id", pickedAnswerIds)
+    : noRows;
+  const valueIds = [...new Set((answerDetailRows ?? []).map((row) => row.value_id))];
+  const { data: valueRows } = valueIds.length
+    ? await admin.from("event_choice_detail_values").select("id, label").in("id", valueIds)
+    : noRows;
+  const valueLabel = new Map((valueRows ?? []).map((row) => [row.id, row.label]));
+  const detailsText = (answerId: string) => {
+    const labels = (answerDetailRows ?? []).filter((row) => row.answer_id === answerId).map((row) => valueLabel.get(row.value_id)).filter(Boolean);
+    return labels.length ? ` (${labels.join(", ")})` : "";
+  };
   const choiceDate = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" });
 
-  const choiceInfo = new Map<string, { status: "todo" | "partial" | "done"; answered: number; needed: number; closed: boolean; cutoffText: string | null; lines: { who: string | null; text: string }[] }>();
+  const choiceInfo = new Map<string, { status: "todo" | "partial" | "done"; answered: number; needed: number; closed: boolean; cutoffText: string | null; lines: { who: string | null; items: string[] }[] }>();
   for (const row of myRsvps) {
     const categories = (categoryRows ?? []).filter((category) => category.event_id === row.event_id);
     if (!categories.length) continue;
@@ -84,17 +98,20 @@ export default async function MyEventsPage({ params }: Props) {
     let answered = 0;
     for (const person of people) for (const category of categories) if (mine.some((answer) => answer.person === person && answer.category_id === category.id)) answered += 1;
     const needed = people.length * categories.length;
-    const textFor = (person: "attendee" | "guest") => categories
+    // One line per category, for example "Main: Duck noodles".
+    const itemsFor = (person: "attendee" | "guest") => categories
       .map((category) => {
-        const labels = mine.filter((answer) => answer.person === person && answer.category_id === category.id).map((answer) => optionLabel.get(answer.option_id)).filter(Boolean);
+        const labels = mine
+          .filter((answer) => answer.person === person && answer.category_id === category.id)
+          .map((answer) => (optionLabel.get(answer.option_id) ? `${optionLabel.get(answer.option_id)}${detailsText(answer.id)}` : null))
+          .filter(Boolean);
         return labels.length ? `${category.name}: ${labels.join(", ")}` : null;
       })
-      .filter(Boolean)
-      .join(" \u00b7 ");
+      .filter((item): item is string => Boolean(item));
     const lines = people.map((person) => ({
       who: person === "guest" ? ((row as { plus_one_name?: string | null }).plus_one_name || t("guest")) : hasGuest ? profile?.display_name || null : null,
-      text: textFor(person),
-    })).filter((line) => line.text);
+      items: itemsFor(person),
+    })).filter((line) => line.items.length > 0);
     const cutoffValue = (cutoffRows ?? []).find((event) => event.id === row.event_id)?.choices_cutoff_at;
     const cutoff = cutoffValue ? new Date(cutoffValue) : null;
     choiceInfo.set(row.event_id, {
@@ -129,11 +146,16 @@ export default async function MyEventsPage({ params }: Props) {
           )}
         </div>
         {info.lines.length > 0 && (
-          <ul className="mt-3 space-y-1 border-t border-black/5 pt-3 text-sm text-ink">
+          <div className="mt-3 space-y-3 border-t border-black/5 pt-3 text-sm text-ink">
             {info.lines.map((line, index) => (
-              <li key={index}>{line.who ? <span className="font-bold">{line.who}: </span> : null}{line.text}</li>
+              <div key={index}>
+                {line.who && <p className="font-bold">{line.who}</p>}
+                <ul className="mt-0.5 space-y-0.5">
+                  {line.items.map((item) => <li key={item}>{item}</li>)}
+                </ul>
+              </div>
             ))}
-          </ul>
+          </div>
         )}
         {info.cutoffText && <p className="mt-2 text-xs text-muted">{info.closed ? t("choicesClosedOn", { date: info.cutoffText }) : t("choicesUntil", { date: info.cutoffText })}</p>}
       </div>

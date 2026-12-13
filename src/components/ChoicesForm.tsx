@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 
-type Category = { id: string; name: string; allowMultiple: boolean; options: { id: string; label: string }[] };
+type Detail = { id: string; name: string; required: boolean; values: { id: string; label: string }[] };
+type Category = { id: string; name: string; allowMultiple: boolean; options: { id: string; label: string; details: Detail[] }[] };
 type PersonKey = "attendee" | "guest";
-type PersonState = { selected: Record<string, string[]>; note: string };
+// selected: category id -> picked option ids. details: option id -> detail id -> chosen value id.
+type PersonState = { selected: Record<string, string[]>; details: Record<string, Record<string, string>>; note: string };
 
 type Labels = {
   forYou: string;
@@ -15,6 +17,9 @@ type Labels = {
   saving: string;
   saved: string;
   missing: string;
+  missingDetail: string;
+  optional: string;
+  choose: string;
   error: string;
 };
 
@@ -54,6 +59,13 @@ export function ChoicesForm({
     });
   }
 
+  function chooseDetail(person: PersonKey, optionId: string, detailId: string, valueId: string) {
+    setState((current) => ({
+      ...current,
+      [person]: { ...current[person], details: { ...current[person].details, [optionId]: { ...current[person].details[optionId], [detailId]: valueId } } },
+    }));
+  }
+
   async function save() {
     setMessage("");
     for (const person of persons) {
@@ -62,6 +74,15 @@ export function ChoicesForm({
           setIsError(true);
           setMessage(labels.missing);
           return;
+        }
+        // A required detail (for example Sugar) must be chosen for every picked option.
+        for (const optionId of state[person.key].selected[category.id]) {
+          const option = category.options.find((item) => item.id === optionId);
+          if (option?.details.some((detail) => detail.required && !state[person.key].details[optionId]?.[detail.id])) {
+            setIsError(true);
+            setMessage(labels.missingDetail);
+            return;
+          }
         }
       }
     }
@@ -72,6 +93,7 @@ export function ChoicesForm({
       body: JSON.stringify({
         answers: Object.fromEntries(persons.map((person) => [person.key, state[person.key].selected])),
         notes: Object.fromEntries(persons.map((person) => [person.key, state[person.key].note])),
+        details: Object.fromEntries(persons.map((person) => [person.key, state[person.key].details])),
       }),
     });
     const data = await res.json().catch(() => ({}));
@@ -96,15 +118,40 @@ export function ChoicesForm({
                   </legend>
                   <div className="mt-2 grid gap-2">
                     {category.options.map((option) => (
-                      <label key={option.id} className="flex cursor-pointer items-center gap-3 rounded-xl border border-line bg-card px-4 py-2.5">
-                        <input
-                          type={category.allowMultiple ? "checkbox" : "radio"}
-                          name={`${person.key}-${category.id}`}
-                          checked={chosen.includes(option.id)}
-                          onChange={() => pick(person.key, category, option.id)}
-                        />
-                        <span>{option.label}</span>
-                      </label>
+                      <div key={option.id} className="rounded-xl border border-line bg-card px-4 py-2.5">
+                        <label className="flex cursor-pointer items-center gap-3">
+                          <input
+                            type={category.allowMultiple ? "checkbox" : "radio"}
+                            name={`${person.key}-${category.id}`}
+                            checked={chosen.includes(option.id)}
+                            onChange={() => pick(person.key, category, option.id)}
+                          />
+                          <span>{option.label}</span>
+                        </label>
+                        {chosen.includes(option.id) && option.details.length > 0 && (
+                          <div className="mt-3 grid gap-3 sm:ml-7 sm:grid-cols-2">
+                            {option.details.map((detail) => (
+                              <div key={detail.id}>
+                                <label htmlFor={`${person.key}-${option.id}-${detail.id}`} className="text-sm font-bold">
+                                  {detail.name}
+                                  {!detail.required && <span className="font-normal text-muted"> ({labels.optional})</span>}
+                                </label>
+                                <select
+                                  id={`${person.key}-${option.id}-${detail.id}`}
+                                  value={state[person.key].details[option.id]?.[detail.id] ?? ""}
+                                  onChange={(e) => chooseDetail(person.key, option.id, detail.id, e.target.value)}
+                                  className="mt-1 w-full rounded-full border border-line bg-white px-3 py-2 text-sm"
+                                >
+                                  <option value="">{labels.choose}</option>
+                                  {detail.values.map((value) => (
+                                    <option key={value.id} value={value.id}>{value.label}</option>
+                                  ))}
+                                </select>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     ))}
                   </div>
                 </fieldset>

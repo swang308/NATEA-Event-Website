@@ -27,6 +27,8 @@ export async function PUT(request: Request, { params }: Props) {
   const body = (await request.json().catch(() => null)) as {
     answers?: Partial<Record<Person, Record<string, unknown>>>;
     notes?: Partial<Record<Person, unknown>>;
+    // For each person: option id -> detail id -> chosen value id
+    details?: Partial<Record<Person, Record<string, Record<string, unknown>>>>;
   } | null;
   if (!body || typeof body.answers !== "object" || body.answers === null) return fail("Missing answers.");
 
@@ -44,7 +46,7 @@ export async function PUT(request: Request, { params }: Props) {
 
   // Check every pick: it must be a real option of that category, and "pick one" means one.
   const persons: Person[] = rsvp.plus_ones > 0 ? ["attendee", "guest"] : ["attendee"];
-  const wanted: { person: Person; categoryId: string; optionId: string }[] = [];
+  const wanted: { person: Person; categoryId: string; optionId: string; detailValues: { detailId: string; valueId: string }[] }[] = [];
   for (const person of persons) {
     const personAnswers = body.answers[person] ?? {};
     for (const category of categories) {
@@ -54,7 +56,22 @@ export async function PUT(request: Request, { params }: Props) {
       if (!category.allowMultiple && ids.length > 1) return fail(`"${category.name}" allows only one pick.`);
       const validIds = new Set(category.options.map((option) => option.id));
       if (ids.some((optionId) => !validIds.has(optionId))) return fail("The form changed. Please reload the page.");
-      for (const optionId of ids) wanted.push({ person, categoryId: category.id, optionId });
+      for (const optionId of ids) {
+        // The details (Sugar, Ice...) of this option: each must be a real value, and required ones must be chosen.
+        const option = category.options.find((item) => item.id === optionId)!;
+        const chosenDetails = body.details?.[person]?.[optionId] ?? {};
+        const detailValues: { detailId: string; valueId: string }[] = [];
+        for (const detail of option.details) {
+          const valueId = chosenDetails[detail.id];
+          if (typeof valueId !== "string" || !valueId) {
+            if (detail.required) return fail(`Please choose "${detail.name}" for "${option.label}".`);
+            continue;
+          }
+          if (!detail.values.some((value) => value.id === valueId)) return fail("The form changed. Please reload the page.");
+          detailValues.push({ detailId: detail.id, valueId });
+        }
+        wanted.push({ person, categoryId: category.id, optionId, detailValues });
+      }
     }
   }
 
@@ -74,6 +91,23 @@ export async function PUT(request: Request, { params }: Props) {
   const toRemove = (existing ?? []).filter((row) => !wantedKeys.has(key(row.person, row.option_id))).map((row) => row.id);
   if (toRemove.length) {
     const { error } = await admin.from("event_choice_answers").delete().in("id", toRemove);
+    if (error) return fail(error.message);
+  }
+
+  // Details: replace what was saved for each picked option with what was just chosen.
+  const { data: savedAnswers } = await admin.from("event_choice_answers").select("id, person, option_id").eq("rsvp_id", rsvp.id);
+  const answerIdByKey = new Map((savedAnswers ?? []).map((row) => [key(row.person, row.option_id), row.id]));
+  const answerIds = wanted.map((row) => answerIdByKey.get(key(row.person, row.optionId))).filter((id): id is string => Boolean(id));
+  if (answerIds.length) {
+    const { error } = await admin.from("event_choice_answer_details").delete().in("answer_id", answerIds);
+    if (error) return fail(error.message);
+  }
+  const detailRows = wanted.flatMap((row) => {
+    const answerId = answerIdByKey.get(key(row.person, row.optionId));
+    return answerId ? row.detailValues.map((item) => ({ answer_id: answerId, detail_id: item.detailId, value_id: item.valueId })) : [];
+  });
+  if (detailRows.length) {
+    const { error } = await admin.from("event_choice_answer_details").insert(detailRows);
     if (error) return fail(error.message);
   }
 

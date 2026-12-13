@@ -5,6 +5,12 @@ export type ChoiceDetail = { id: string; name: string; required: boolean; values
 export type ChoiceOption = { id: string; label: string; details: ChoiceDetail[] };
 export type ChoiceCategory = { id: string; name: string; allowMultiple: boolean; options: ChoiceOption[] };
 
+// Wipes the picks and notes of one RSVP, so a person who RSVPs again (for example after a refund) starts fresh.
+export async function clearChoicesForRsvp(admin: SupabaseClient, rsvpId: string) {
+  await admin.from("event_choice_answers").delete().eq("rsvp_id", rsvpId); // their detail picks go with them
+  await admin.from("event_choice_notes").delete().eq("rsvp_id", rsvpId);
+}
+
 // All categories, options and option details for one event, in the order the organizer set.
 export async function getEventChoices(admin: SupabaseClient, eventId: string): Promise<ChoiceCategory[]> {
   const { data: categories } = await admin

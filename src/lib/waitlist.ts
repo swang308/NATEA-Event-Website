@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { sendWaitlistPromotedEmail } from "@/lib/brevo";
+import { clearChoicesForRsvp } from "@/lib/choices";
 
 export async function promoteNextWaitlisted(eventId: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -33,6 +34,8 @@ export async function promoteNextWaitlisted(eventId: string) {
   if (currentCount + 1 + (entry.plus_ones ?? 0) > event.capacity) return null;
 
   await admin.from("event_waitlist").delete().eq("id", entry.id);
+  // A person who had an RSVP before (for example refunded) reuses the same row: clear their old picks.
+  const { data: previousRsvp } = await admin.from("rsvps").select("id").eq("event_id", eventId).eq("user_id", entry.user_id).maybeSingle();
   await admin.from("rsvps").upsert({
     event_id: eventId,
     user_id: entry.user_id,
@@ -41,6 +44,7 @@ export async function promoteNextWaitlisted(eventId: string) {
     plus_one_name: entry.plus_one_name ?? null,
     paid_at: null,
   }, { onConflict: "event_id,user_id" });
+  if (previousRsvp) await clearChoicesForRsvp(admin, previousRsvp.id);
 
   try {
     const { data: profile } = await admin

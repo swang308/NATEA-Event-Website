@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { sendRsvpConfirmationEmail, sendRefundRequestedEmail, sendRsvpCancelledEmail, sendCancelConfirmationEmail } from "@/lib/brevo";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
+import { clearChoicesForRsvp } from "@/lib/choices";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -72,6 +73,10 @@ export async function POST(request: Request, { params }: Props) {
     return NextResponse.json({ error: "This event is full." }, { status: 400 });
   }
 
+  // If this person had an RSVP before (for example one that was refunded), the same row is reused.
+  // Remember it, so their old food/drink picks can be cleared and they start like a new attendee.
+  const { data: previousRsvp } = await adminClient.from("rsvps").select("id").eq("event_id", id).eq("user_id", user.id).maybeSingle();
+
   const { error } = await supabase.from("rsvps").upsert({
     event_id: event.id,
     user_id: user.id,
@@ -82,6 +87,7 @@ export async function POST(request: Request, { params }: Props) {
   }, { onConflict: "event_id,user_id" });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (previousRsvp) await clearChoicesForRsvp(adminClient, previousRsvp.id);
 
   try {
     const { data: attendeeProfile } = await supabase

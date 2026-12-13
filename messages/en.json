@@ -150,6 +150,7 @@
       }
     },
     "myEvents": {
+      "choicesResults": "Choices results",
       "choicesTitle": "Your choices for this event",
       "choicesTodo": "You haven\u2019t chosen yet.",
       "choicesPartial": "Almost there: {done} of {total} answered.",

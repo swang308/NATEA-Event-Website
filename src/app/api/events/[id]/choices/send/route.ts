@@ -5,6 +5,7 @@ import { canEditEvent } from "@/lib/cohosts";
 import { getChoiceResults } from "@/lib/choiceResults";
 import { sendChoicesFormEmail } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
+import { TIME_ZONE, CHOICES_EMAIL_WAIT_MS } from "@/lib/rules";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -37,7 +38,7 @@ export async function POST(_request: Request, { params }: Props) {
   if (results.cutoffAt && new Date(results.cutoffAt) <= new Date()) return fail("The deadline for picks has passed. Change the cutoff date first.");
 
   // A safety net against double clicks: at most one send every 10 minutes.
-  if (results.formSentAt && Date.now() - new Date(results.formSentAt).getTime() < 10 * 60 * 1000) {
+  if (results.formSentAt && Date.now() - new Date(results.formSentAt).getTime() < CHOICES_EMAIL_WAIT_MS) {
     return fail("The form was just emailed a few minutes ago. Please wait a little before sending again.", 429);
   }
 
@@ -49,9 +50,9 @@ export async function POST(_request: Request, { params }: Props) {
   const { data: profiles } = await admin.from("profiles").select("id, email, display_name, preferred_language").in("id", userIds);
   const profileById = new Map((profiles ?? []).map((row) => [row.id, row]));
 
-  const dateText = new Intl.DateTimeFormat("en-CA", { dateStyle: "full", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(event.starts_at));
+  const dateText = new Intl.DateTimeFormat("en-CA", { dateStyle: "full", timeStyle: "short", timeZone: TIME_ZONE }).format(new Date(event.starts_at));
   const cutoffText = results.cutoffAt
-    ? new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(results.cutoffAt))
+    ? new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE }).format(new Date(results.cutoffAt))
     : null;
 
   let sent = 0;

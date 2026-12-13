@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { getEventChoices } from "@/lib/choices";
+import { CHOICE_NOTE_MAX } from "@/lib/rules";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -115,7 +116,7 @@ export async function PUT(request: Request, { params }: Props) {
   for (const person of ["attendee", "guest"] as Person[]) {
     const raw = persons.includes(person) ? body.notes?.[person] : "";
     const note = typeof raw === "string" ? raw.trim() : "";
-    if (note.length > 500) return fail("A note can be up to 500 characters.");
+    if (note.length > CHOICE_NOTE_MAX) return fail(`A note can be up to ${CHOICE_NOTE_MAX} characters.`);
     if (note) {
       const { error } = await admin.from("event_choice_notes").upsert({ rsvp_id: rsvp.id, person, note, updated_at: new Date().toISOString() }, { onConflict: "rsvp_id,person" });
       if (error) return fail(error.message);

@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { LocationInput } from "@/components/LocationInput";
 import { createClient } from "@/lib/supabase/client";
+import { DEFAULT_EVENT_LENGTH_MS, DEFAULT_PAYMENT_DEADLINE_BEFORE_MS, EVENT_IMAGE_MAX_BYTES, EVENT_MIN_CAPACITY, EVENT_TITLE_MAX } from "@/lib/rules";
 
 type Props = {
   eventId?: string;
@@ -26,6 +27,7 @@ type Props = {
     locationPlaceholder: string;
     mapSetup: string;
     viewMap: string;
+    addressLoadError: string;
     price: string;
     capacity: string;
     etransferEmail: string;
@@ -74,7 +76,7 @@ export function EventForm({ labels, eventId, initial, canPublish = false }: Prop
   function defaultDeadline(startsAt: string) {
     const date = new Date(startsAt);
     if (Number.isNaN(date.getTime())) return "";
-    const deadline = new Date(date.getTime() - 24 * 60 * 60 * 1000);
+    const deadline = new Date(date.getTime() - DEFAULT_PAYMENT_DEADLINE_BEFORE_MS);
     const local = new Date(deadline.getTime() - deadline.getTimezoneOffset() * 60000);
     return local.toISOString().slice(0, 16);
   }
@@ -83,7 +85,7 @@ export function EventForm({ labels, eventId, initial, canPublish = false }: Prop
     if (!deadlineTouched && priceCad !== "0") setPaymentDeadline(defaultDeadline(value));
     const start = new Date(value);
     if (Number.isNaN(start.getTime())) return;
-    const end = new Date(start.getTime() + 2 * 60 * 60 * 1000);
+    const end = new Date(start.getTime() + DEFAULT_EVENT_LENGTH_MS);
     const local = new Date(end.getTime() - end.getTimezoneOffset() * 60000);
     setEndsAt(local.toISOString().slice(0, 16));
   }
@@ -99,13 +101,13 @@ export function EventForm({ labels, eventId, initial, canPublish = false }: Prop
       const endsAtRaw = String(form.get("endsAt") || "");
       const endsAt = endsAtRaw
         ? new Date(endsAtRaw).toISOString()
-        : new Date(new Date(startsAt).getTime() + 2 * 60 * 60 * 1000).toISOString();
+        : new Date(new Date(startsAt).getTime() + DEFAULT_EVENT_LENGTH_MS).toISOString();
       const submittedPaymentDeadline = priceCad === "0" ? null : paymentDeadline ? new Date(paymentDeadline).toISOString() : defaultDeadline(startsAt) ? new Date(defaultDeadline(startsAt)).toISOString() : null;
       const image = form.get("image");
       let imageUrl = initial?.imageUrl ?? null;
       if (image instanceof File && image.size > 0) {
         if (!image.type.startsWith("image/")) throw new Error(labels.imageTypeError);
-        if (image.size > 5 * 1024 * 1024) throw new Error(labels.imageSizeError);
+        if (image.size > EVENT_IMAGE_MAX_BYTES) throw new Error(labels.imageSizeError);
         const supabase = createClient();
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error(labels.error);
@@ -154,18 +156,18 @@ export function EventForm({ labels, eventId, initial, canPublish = false }: Prop
   const fieldClass = "mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-teal";
   return (
     <form onSubmit={handleSubmit} className="mt-8 space-y-5">
-      <label className="block text-sm font-bold">{labels.title}<input name="title" required maxLength={200} defaultValue={initial?.title} className={fieldClass} /></label>
+      <label className="block text-sm font-bold">{labels.title}<input name="title" required maxLength={EVENT_TITLE_MAX} defaultValue={initial?.title} className={fieldClass} /></label>
       <label className="block text-sm font-bold">{labels.category}<select name="category" required defaultValue={initial?.category ?? "Workshop"} className={`${fieldClass} bg-white`}><option value="Workshop">{labels.categories.Workshop}</option><option value="Panel">{labels.categories.Panel}</option><option value="Social">{labels.categories.Social}</option><option value="Study Group">{labels.categories["Study Group"]}</option></select></label>
       <label className="block text-sm font-bold">{labels.date}<input name="startsAt" required type="datetime-local" defaultValue={initial?.startsAt} onChange={(event) => handleStartChange(event.target.value)} className={fieldClass} /></label>
       <label className="block text-sm font-bold">{labels.endDate}<input name="endsAt" type="datetime-local" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} className={fieldClass} /></label>
       <fieldset><legend className="text-sm font-bold">{labels.locationType}</legend><div className="mt-2 flex flex-wrap gap-5"><label className="flex items-center gap-2"><input type="radio" name="locationType" checked={locationType === "in_person"} onChange={() => setLocationType("in_person")} />{labels.inPerson}</label><label className="flex items-center gap-2"><input type="radio" name="locationType" checked={locationType === "online"} onChange={() => setLocationType("online")} />{labels.online}</label></div></fieldset>
       {locationType === "in_person" ? (
-        <LocationInput name="location" label={labels.location} placeholder={labels.locationPlaceholder} mapLabel={labels.viewMap} initialValue={initial?.location} />
+        <LocationInput name="location" label={labels.location} placeholder={labels.locationPlaceholder} mapLabel={labels.viewMap} loadErrorText={labels.addressLoadError} initialValue={initial?.location} />
       ) : (
         <label className="block text-sm font-bold">{labels.meetingUrl}<input name="meetingUrl" type="url" placeholder="https://zoom.us/j/..." defaultValue={initial?.meetingUrl ?? ""} className={fieldClass} /></label>
       )}
       <label className="block text-sm font-bold">{labels.image}<span className="mt-1 block text-xs font-normal text-muted">{labels.imageHelp}</span><input name="image" type="file" accept="image/png,image/jpeg,image/webp" className={`${fieldClass} bg-white`} /></label>
-      <div className="grid gap-5 sm:grid-cols-2"><label className="block text-sm font-bold">{labels.price}<input name="priceCad" required min="0" step="1" type="number" value={priceCad} onChange={(event) => { setPriceCad(event.target.value); if (event.target.value === "0") setPaymentDeadline(""); else if (!deadlineTouched) { const startsInput = event.currentTarget.form?.elements.namedItem("startsAt"); if (startsInput instanceof HTMLInputElement) setPaymentDeadline(defaultDeadline(startsInput.value)); } }} className={fieldClass} /></label><label className="block text-sm font-bold">{labels.capacity}<input name="capacity" required min="2" step="1" type="number" defaultValue={initial?.capacity ?? 20} className={fieldClass} /></label></div>
+      <div className="grid gap-5 sm:grid-cols-2"><label className="block text-sm font-bold">{labels.price}<input name="priceCad" required min="0" step="1" type="number" value={priceCad} onChange={(event) => { setPriceCad(event.target.value); if (event.target.value === "0") setPaymentDeadline(""); else if (!deadlineTouched) { const startsInput = event.currentTarget.form?.elements.namedItem("startsAt"); if (startsInput instanceof HTMLInputElement) setPaymentDeadline(defaultDeadline(startsInput.value)); } }} className={fieldClass} /></label><label className="block text-sm font-bold">{labels.capacity}<input name="capacity" required min={EVENT_MIN_CAPACITY} step="1" type="number" defaultValue={initial?.capacity ?? 20} className={fieldClass} /></label></div>
       <label className="block text-sm font-bold">{labels.etransferEmail}<input name="etransferEmail" type="email" defaultValue={initial?.etransferEmail ?? ""} className={fieldClass} /></label>
       {priceCad !== "0" && <label className="block text-sm font-bold">{labels.paymentDeadline}<input name="paymentDeadline" required type="datetime-local" value={paymentDeadline} onChange={(event) => { setPaymentDeadline(event.target.value); setDeadlineTouched(true); }} className={fieldClass} /></label>}
       <label className="block text-sm font-bold">{labels.description}<textarea name="description" rows={5} defaultValue={initial?.description} className={fieldClass} /></label>

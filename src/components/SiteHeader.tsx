@@ -10,6 +10,7 @@ export async function SiteHeader({ locale }: { locale: string }) {
   // Run the login check only for real requests, not while Next pre-builds the page (Supabase reads the current time).
   await connection();
   const t = await getTranslations("Home.nav");
+  const tCommon = await getTranslations("Common");
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -36,7 +37,7 @@ export async function SiteHeader({ locale }: { locale: string }) {
           <LanguageToggle locale={locale} label={t("language")} />
           {user ? (
             <>
-              <Link href="/my-events" className="hidden text-sm font-bold text-purple lg:inline">{locale === "zh-TW" ? "我的活動" : "My Events"}</Link>
+              <Link href="/my-events" className="hidden text-sm font-bold text-purple lg:inline">{tCommon("myEvents")}</Link>
               <Link href="/profile" aria-label={t("profile")} className="grid h-10 w-10 place-items-center overflow-hidden rounded-full border border-line bg-teal/15 text-lg font-bold text-teal-d">
                 {avatar?.avatar_url ? (
                   /* eslint-disable-next-line @next/next/no-img-element */
@@ -47,11 +48,11 @@ export async function SiteHeader({ locale }: { locale: string }) {
             </>
           ) : (
             <>
-              <Link href="/login" className="hidden text-sm font-bold text-purple sm:block">{locale === "zh-TW" ? "登入" : "Log in"}</Link>
-              <Link href="/signup" className="hidden rounded-full bg-purple px-4 py-2 text-sm font-bold !text-white sm:block">{locale === "zh-TW" ? "註冊" : "Sign up"}</Link>
+              <Link href="/login" className="hidden text-sm font-bold text-purple sm:block">{tCommon("login")}</Link>
+              <Link href="/signup" className="hidden rounded-full bg-purple px-4 py-2 text-sm font-bold !text-white sm:block">{tCommon("signup")}</Link>
             </>
           )}
-          <MobileMenu locale={locale} labels={{ events: t("events"), payment: t("payment"), line: t("line"), myEvents: locale === "zh-TW" ? "我的活動" : "My Events", profile: t("profile"), login: locale === "zh-TW" ? "登入" : "Log in", signup: locale === "zh-TW" ? "註冊" : "Sign up" }} user={Boolean(user)}>
+          <MobileMenu locale={locale} labels={{ events: t("events"), payment: t("payment"), line: t("line"), myEvents: tCommon("myEvents"), profile: t("profile"), login: tCommon("login"), signup: tCommon("signup"), menu: tCommon("menu") }} user={Boolean(user)}>
             {user ? <LogoutButton label={t("logout")} workingLabel={t("logoutWorking")} errorLabel={t("logoutError")} /> : null}
           </MobileMenu>
         </div>

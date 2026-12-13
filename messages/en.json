@@ -1,4 +1,33 @@
 {
+  "Common": {
+    "myEvents": "My Events",
+    "login": "Log in",
+    "signup": "Sign up",
+    "admin": "Admin",
+    "forgotPassword": "Forgot password?",
+    "footerTagline": "Learn together, in Toronto.",
+    "events": "Events",
+    "browseAllEvents": "Browse all events",
+    "menu": "Menu",
+    "filters": {
+      "all": "All",
+      "workshops": "Workshops",
+      "free": "Free",
+      "paid": "Paid"
+    },
+    "cohosts": {
+      "hosts": "Hosts",
+      "invitePending": "Invite pending: {emails}",
+      "inviteLabel": "Invite a co-host by email",
+      "invite": "Invite",
+      "sending": "Sending…",
+      "remove": "Remove",
+      "confirmRemove": "Remove this co-host?",
+      "invalidEmail": "Enter a valid email.",
+      "inviteError": "Could not send the invite.",
+      "inviteSent": "Invite sent. They need to accept it by email before they can edit."
+    }
+  },
   "Home": {
     "nav": {
       "events": "Events",
@@ -32,6 +61,7 @@
       "empty": "No published events yet",
       "emptyDescription": "Check back soon for the next NATEA event.",
       "card": {
+        "online": "Online",
         "going": "{count} going",
         "open": "Open",
         "spots": "{count} spots left",
@@ -136,6 +166,7 @@
       "empty": "No published events yet",
       "emptyDescription": "Check back soon for the next NATEA event.",
       "card": {
+        "online": "Online",
         "going": "{count} going",
         "open": "Open",
         "spots": "{count} spots left",
@@ -153,7 +184,10 @@
       "greeting": "Hi {name}, welcome back! Here’s everything for your events, we would like to see you soon!",
       "tabToDo": "{count} to do",
       "tabToReview": "{count} to review",
-      "choicesResults": "Choices results",
+      "choicesResults": "Food & drink choices",
+      "choicesSetup": "Set up choices form",
+      "editEvent": "Edit event",
+      "actionsHint": "Edit event: date, place, price, seats. Food & drink choices: see who picked what. Set up choices form: add or change the questions.",
       "choicesTitle": "Your choices for this event",
       "choicesTodo": "You haven\u2019t chosen yet.",
       "choicesPartial": "Almost there: {done} of {total} answered.",
@@ -259,6 +293,7 @@
       "loginRequired": "Log in before hosting an event.",
       "login": "Log in",
       "form": {
+        "addressLoadError": "Address search could not load. You can still type the address manually.",
         "title": "Event title",
         "category": "Category",
         "categories": {
@@ -310,6 +345,8 @@
       "description": "Update your name, language, and payment details.",
       "back": "My Events",
       "form": {
+        "avatarType": "Please choose a JPG, PNG, or WebP image.",
+        "avatarSize": "The image must be {mb} MB or smaller.",
         "displayName": "Display name",
         "email": "Email (read-only)",
         "language": "Preferred language",
@@ -458,6 +495,7 @@
       "cancelWorking": "Cancelling…",
       "cancelError": "Unable to cancel this event.",
       "form": {
+        "addressLoadError": "Address search could not load. You can still type the address manually.",
         "title": "Event title",
         "category": "Category",
         "categories": {

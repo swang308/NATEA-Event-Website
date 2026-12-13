@@ -10,6 +10,7 @@ export default async function LoginPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("Routes.login");
+  const tCommon = await getTranslations("Common");
   return (
     <main className="grid min-h-screen place-items-center bg-bg2 px-5">
       <section className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 shadow-sm">
@@ -22,7 +23,7 @@ export default async function LoginPage({ params }: Props) {
         <p className="mt-4 leading-7 text-muted">{t("description")}</p>
         <AuthForm mode="login" locale={locale} labels={t.raw("form") as AuthFormLabels} />
         <div className="mt-6 flex items-center justify-between">
-          <Link href="/forgot-password" className="font-bold text-teal-d">{locale === "zh-TW" ? "忘記密碼？" : "Forgot password?"}</Link>
+          <Link href="/forgot-password" className="font-bold text-teal-d">{tCommon("forgotPassword")}</Link>
           <Link href="/" className="font-bold text-purple">{t("back")}</Link>
         </div>
       </section>

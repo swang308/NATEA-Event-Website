@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { DEFAULT_EVENT_LENGTH_MS, DEFAULT_PAYMENT_DEADLINE_BEFORE_MS, EVENT_MIN_CAPACITY, EVENT_TITLE_MAX } from "@/lib/rules";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -37,7 +38,7 @@ export async function PATCH(request: Request, { params }: Props) {
   const paymentDeadlineInput = typeof input.paymentDeadline === "string" && input.paymentDeadline ? new Date(input.paymentDeadline) : null;
   const status = ["draft", "pending", "published", "rejected", "cancelled"].includes(String(input.status)) ? String(input.status) : null;
 
-  if (!title || title.length > 200 || !location || !startsAt || Number.isNaN(startsAt.getTime()) || startsAt <= new Date() || !Number.isInteger(priceCad) || priceCad < 0 || !Number.isInteger(capacity) || capacity < 2 || !status) {
+  if (!title || title.length > EVENT_TITLE_MAX || !location || !startsAt || Number.isNaN(startsAt.getTime()) || startsAt <= new Date() || !Number.isInteger(priceCad) || priceCad < 0 || !Number.isInteger(capacity) || capacity < EVENT_MIN_CAPACITY || !status) {
     return NextResponse.json({ error: "Please complete all event fields with valid values." }, { status: 400 });
   }
 
@@ -52,12 +53,12 @@ export async function PATCH(request: Request, { params }: Props) {
   if (!currentEvent || (currentEvent.organizer_id !== user.id && !isAdmin && !cohost)) return NextResponse.json({ error: "You are not the organizer of this event." }, { status: 403 }); if (status === "published" && currentEvent.status !== "published" && !isAdmin) return NextResponse.json({ error: "Only an admin can publish an event." }, { status: 403 });
   if (status === "cancelled" && currentEvent.status !== "published") return NextResponse.json({ error: "Only published events can be cancelled." }, { status: 400 });
   if (status === "rejected") return NextResponse.json({ error: "Use the admin review endpoint for this action." }, { status: 403 });
-  const paymentDeadline = priceCad > 0 ? paymentDeadlineInput ?? new Date(startsAt.getTime() - 24 * 60 * 60 * 1000) : null;
+  const paymentDeadline = priceCad > 0 ? paymentDeadlineInput ?? new Date(startsAt.getTime() - DEFAULT_PAYMENT_DEADLINE_BEFORE_MS) : null;
   if (paymentDeadline && (Number.isNaN(paymentDeadline.getTime()) || paymentDeadline > startsAt)) return NextResponse.json({ error: "The payment deadline must be before the event starts." }, { status: 400 });
   const endsAtInput = typeof input.endsAt === "string" && input.endsAt ? new Date(input.endsAt) : null;
   const endDate = endsAtInput && !Number.isNaN(endsAtInput.getTime())
     ? endsAtInput
-    : new Date(startsAt.getTime() + 2 * 60 * 60 * 1000);
+    : new Date(startsAt.getTime() + DEFAULT_EVENT_LENGTH_MS);
   if (endDate <= startsAt) return NextResponse.json({ error: "The end time must be after the start time." }, { status: 400 });
 
   const { data, error } = await supabase.from("events").update({

@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { safeNext } from "@/lib/safeNext";
+import { LOGIN_RETURN_COOKIE_SECONDS } from "@/lib/rules";
 
 export type AuthFormLabels = {
   displayName: string;
@@ -80,7 +81,7 @@ export function AuthForm({ mode, locale, labels }: AuthFormProps) {
     try {
       // Remember where to come back to. The Google sign-in leaves our site, so we keep it in a short-lived cookie.
       const next = safeNext(new URLSearchParams(window.location.search).get("next"));
-      if (next) document.cookie = `natea_next=${encodeURIComponent(next)}; path=/; max-age=600; samesite=lax`;
+      if (next) document.cookie = `natea_next=${encodeURIComponent(next)}; path=/; max-age=${LOGIN_RETURN_COOKIE_SECONDS}; samesite=lax`;
       const { error: oauthError } = await createClient().auth.signInWithOAuth({
         provider: "google",
         options: {

@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
+import { CHOICE_CATEGORY_NAME_MAX, CHOICE_DETAIL_NAME_MAX, CHOICE_OPTION_LABEL_MAX } from "@/lib/rules";
 
 // A detail is a dropdown under an option, for example "Sugar" with the choices 70%, 50%, no sugar.
 // The organizer types the choices one per line in a text box.
@@ -163,7 +164,7 @@ export function ChoicesManager({
                 value={category.name}
                 onChange={(e) => updateCategory(category.key, { name: e.target.value })}
                 placeholder={labels.categoryPlaceholder}
-                maxLength={100}
+                maxLength={CHOICE_CATEGORY_NAME_MAX}
                 aria-label={labels.categoryAria}
                 className="min-w-0 flex-1 rounded-full border border-line bg-card px-4 py-2 font-bold"
               />
@@ -189,7 +190,7 @@ export function ChoicesManager({
                       value={option.label}
                       onChange={(e) => updateOption(category.key, option.key, e.target.value)}
                       placeholder={labels.optionPlaceholder}
-                      maxLength={100}
+                      maxLength={CHOICE_OPTION_LABEL_MAX}
                       aria-label={labels.optionAria}
                       className="min-w-0 flex-1 rounded-full border border-line bg-white px-4 py-2"
                     />
@@ -207,7 +208,7 @@ export function ChoicesManager({
                               value={detail.name}
                               onChange={(e) => changeDetail(category.key, option.key, detail.key, { name: e.target.value })}
                               placeholder={labels.detailPlaceholder}
-                              maxLength={50}
+                              maxLength={CHOICE_DETAIL_NAME_MAX}
                               aria-label={labels.detailAria}
                               className="min-w-0 flex-1 rounded-full border border-line bg-white px-4 py-1.5 text-sm"
                             />

@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { sendWaitlistPromotedEmail } from "@/lib/brevo";
 import { clearChoicesForRsvp } from "@/lib/choices";
 import { siteLink } from "@/lib/site";
+import { TIME_ZONE } from "@/lib/rules";
 
 export async function promoteNextWaitlisted(eventId: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -57,7 +58,7 @@ export async function promoteNextWaitlisted(eventId: string) {
         toEmail: profile.email,
         toName: profile.display_name,
         eventTitle: event.title,
-        eventDate: new Date(event.starts_at).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" }),
+        eventDate: new Date(event.starts_at).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" }),
         eventLocation: event.location_type === "online" ? "Online" : event.location,
         eventUrl: siteLink(`/events/${event.id}`, profile.preferred_language),
         // Free events have nothing to pay, so pass no amount (the email then skips the e-Transfer request).

@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 
+export type CohostLabels = {
+  hosts: string; invitePending: string; inviteLabel: string; invite: string; sending: string; remove: string;
+  confirmRemove: string; invalidEmail: string; inviteError: string; inviteSent: string;
+};
+
 type Host = {
   id: string;
   userId: string | null;
@@ -15,10 +20,12 @@ export function CohostManager({
   eventId,
   isCreator,
   initialHosts,
+  labels,
 }: {
   eventId: string;
   isCreator: boolean;
   initialHosts: Host[];
+  labels: CohostLabels;
 }) {
   const [hosts, setHosts] = useState(initialHosts);
   const [email, setEmail] = useState("");
@@ -27,7 +34,7 @@ export function CohostManager({
 
   async function invite() {
     if (!email.includes("@")) {
-      setMessage("Enter a valid email.");
+      setMessage(labels.invalidEmail);
       return;
     }
     setBusy(true);
@@ -40,16 +47,16 @@ export function CohostManager({
     const data = await res.json();
     setBusy(false);
     if (!res.ok) {
-      setMessage(data.error || "Could not send the invite.");
+      setMessage(data.error || labels.inviteError);
       return;
     }
     setEmail("");
-    setMessage("Invite sent. They need to accept it by email before they can edit.");
+    setMessage(labels.inviteSent);
     setHosts([...hosts, { id: data.cohostId, userId: null, email, displayName: null, role: "cohost", status: "pending" }]);
   }
 
   async function remove(cohostId: string) {
-    if (!confirm("Remove this co-host?")) return;
+    if (!confirm(labels.confirmRemove)) return;
     const res = await fetch(`/api/events/${eventId}/cohosts`, {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
@@ -64,18 +71,18 @@ export function CohostManager({
 
   return (
     <div>
-      <p className="text-sm text-muted">Hosts</p>
+      <p className="text-sm text-muted">{labels.hosts}</p>
       <p className="mt-1 font-bold text-ink">
         {acceptedHosts.map((h) => h.displayName || h.email).join(" & ")}
       </p>
       {pendingHosts.length > 0 && (
         <p className="mt-1 text-xs text-muted">
-          Invite pending: {pendingHosts.map((h) => h.email).join(", ")}
+          {labels.invitePending.replace("{emails}", pendingHosts.map((h) => h.email).join(", "))}
         </p>
       )}
       {isCreator && (
         <div className="mt-4">
-          <label className="text-sm font-bold" htmlFor="cohost-email">Invite a co-host by email</label>
+          <label className="text-sm font-bold" htmlFor="cohost-email">{labels.inviteLabel}</label>
           <div className="mt-2 flex gap-2">
             <input
               id="cohost-email"
@@ -86,7 +93,7 @@ export function CohostManager({
               className="min-w-0 flex-1 rounded-full border border-line px-4 py-2"
             />
             <button type="button" onClick={invite} disabled={busy} className="rounded-full bg-teal-600 px-5 py-2 font-bold text-white disabled:opacity-50">
-              {busy ? "Sending…" : "Invite"}
+              {busy ? labels.sending : labels.invite}
             </button>
           </div>
           {message && <p className="mt-2 text-sm text-gray-600">{message}</p>}
@@ -96,7 +103,7 @@ export function CohostManager({
                 <li key={h.id} className="flex items-center justify-between gap-3 text-sm">
                   <span>{h.displayName || h.email}</span>
                   <button type="button" onClick={() => remove(h.id)} className="text-red-600 underline">
-                    Remove
+                    {labels.remove}
                   </button>
                 </li>
               ))}

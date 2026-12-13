@@ -23,7 +23,7 @@ export default async function Home({ params, searchParams }: Props) {
   await connection();
   setRequestLocale(locale);
   const t = await getTranslations("Home");
-  const isChinese = locale === "zh-TW";
+  const tCommon = await getTranslations("Common");
   const events = await getPublishedEvents();
   const filter = (await searchParams)?.filter ?? "all";
   const filteredEvents =
@@ -82,7 +82,7 @@ export default async function Home({ params, searchParams }: Props) {
               <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{filteredEvents.slice(0, 6).map((event) => <EventCard key={event.id} event={event} locale={locale} labels={t.raw("events.card") as EventCardLabels} />)}</div>
               <div className="mt-10 text-center">
                 <Link href="/events" className="inline-flex rounded-full bg-purple px-6 py-3.5 font-bold !text-white transition hover:bg-purple-d">
-                  {isChinese ? "瀏覽全部活動" : "Browse all events"}
+                  {tCommon("browseAllEvents")}
                 </Link>
               </div>
             </>

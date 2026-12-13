@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getEventChoices } from "@/lib/choices";
 import { ChoicesForm } from "@/components/ChoicesForm";
+import { TIME_ZONE } from "@/lib/rules";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -84,7 +85,7 @@ export default async function EventChoicesPage({ params }: Props) {
   }
   for (const row of noteRows ?? []) initial[row.person === "guest" ? "guest" : "attendee"].note = row.note;
 
-  const dateFormat = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" });
+  const dateFormat = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: TIME_ZONE, dateStyle: "medium", timeStyle: "short" });
   const cutoff = event.choices_cutoff_at ? new Date(event.choices_cutoff_at) : null;
   const closed = Boolean(cutoff && cutoff <= now);
   const intro = closed

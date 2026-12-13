@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/stripe";
 import { getProfileEmailRecipient, sendBrevoEmail, sendPaymentConfirmedEmail, sendPaymentReportedEmail, sendRefundConfirmedEmail } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
+import { TIME_ZONE } from "@/lib/rules";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -77,7 +78,7 @@ export async function POST(request: Request, { params }: Props) {
           toName: recipient.name ?? "there",
           eventTitle: eventInfo?.title ?? "NATEA event",
           eventDate: eventInfo?.starts_at
-            ? new Date(eventInfo.starts_at).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" })
+            ? new Date(eventInfo.starts_at).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" })
             : "",
           amount: `$${(eventInfo?.price_cad ?? 0) * (1 + (rsvp.plus_ones ?? 0))} CAD`,
           refundEmail: attendeeProfile?.etransfer_email ?? null,
@@ -100,12 +101,12 @@ export async function POST(request: Request, { params }: Props) {
           attendeeName: attendee.data?.display_name || "An attendee",
           eventTitle,
           eventDate: eventInfo?.starts_at
-            ? new Date(eventInfo.starts_at).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" })
+            ? new Date(eventInfo.starts_at).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" })
             : "",
           totalCents: (eventInfo?.price_cad ?? 0) * 100 * (1 + (rsvp.plus_ones ?? 0)),
           guestName: rsvp.plus_ones > 0 ? rsvp.plus_one_name : null,
           deadline: eventInfo?.payment_deadline
-            ? new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" }).format(new Date(eventInfo.payment_deadline))
+            ? new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, dateStyle: "medium", timeStyle: "short" }).format(new Date(eventInfo.payment_deadline))
             : "the event deadline",
           reviewUrl: siteLink("/my-events?tab=organizing", organizer.locale),
         });
@@ -124,7 +125,7 @@ export async function POST(request: Request, { params }: Props) {
           toName: recipient.name ?? "there",
           eventTitle: eventInfo?.title ?? "NATEA event",
           eventDate: eventInfo?.starts_at
-            ? new Date(eventInfo.starts_at).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" })
+            ? new Date(eventInfo.starts_at).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" })
             : "",
           eventLocation: eventInfo?.location_type === "online" ? "Online" : (eventInfo?.location ?? ""),
           eventUrl: siteLink(`/events/${id}`, recipient.locale),

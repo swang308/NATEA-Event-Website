@@ -1,4 +1,33 @@
 {
+  "Common": {
+    "myEvents": "我的活動",
+    "login": "登入",
+    "signup": "註冊",
+    "admin": "管理",
+    "forgotPassword": "忘記密碼？",
+    "footerTagline": "在多倫多，一起學習。",
+    "events": "活動",
+    "browseAllEvents": "瀏覽全部活動",
+    "menu": "選單",
+    "filters": {
+      "all": "全部",
+      "workshops": "工作坊",
+      "free": "免費",
+      "paid": "付費"
+    },
+    "cohosts": {
+      "hosts": "主辦人",
+      "invitePending": "邀請待接受：{emails}",
+      "inviteLabel": "用 Email 邀請共同主辦人",
+      "invite": "邀請",
+      "sending": "寄送中…",
+      "remove": "移除",
+      "confirmRemove": "要移除這位共同主辦人嗎？",
+      "invalidEmail": "請輸入有效的 Email。",
+      "inviteError": "無法寄出邀請。",
+      "inviteSent": "邀請已寄出。對方需透過 Email 接受後才能編輯。"
+    }
+  },
   "Home": {
     "nav": {
       "events": "活動",
@@ -32,6 +61,7 @@
       "empty": "目前沒有已發布的活動",
       "emptyDescription": "請稍後回來查看 NATEA 的下一場活動。",
       "card": {
+        "online": "線上",
         "going": "{count} 人參加",
         "open": "尚有名額",
         "spots": "剩下 {count} 個名額",
@@ -136,6 +166,7 @@
       "empty": "目前沒有已發布的活動",
       "emptyDescription": "請稍後回來查看 NATEA 的下一場活動。",
       "card": {
+        "online": "線上",
         "going": "{count} 人參加",
         "open": "尚有名額",
         "spots": "剩下 {count} 個名額",
@@ -153,7 +184,10 @@
       "greeting": "嗨，{name}！歡迎回來，這裡是你的所有活動，期待很快見到你！",
       "tabToDo": "{count} 項待辦",
       "tabToReview": "{count} 項待處理",
-      "choicesResults": "選擇結果",
+      "choicesResults": "餐點與飲料選擇",
+      "choicesSetup": "設定選擇表單",
+      "editEvent": "編輯活動",
+      "actionsHint": "編輯活動：日期、地點、價格、名額。餐點與飲料選擇：查看誰選了什麼。設定選擇表單：新增或修改問題。",
       "choicesTitle": "\u4f60\u5728\u9019\u500b\u6d3b\u52d5\u7684\u9078\u64c7",
       "choicesTodo": "\u4f60\u9084\u6c92\u6709\u9078\u64c7\u3002",
       "choicesPartial": "\u5feb\u5b8c\u6210\u4e86\uff1a\u5df2\u56de\u7b54 {done} / {total} \u984c\u3002",
@@ -259,6 +293,7 @@
       "loginRequired": "請先登入再主辦活動。",
       "login": "登入",
       "form": {
+        "addressLoadError": "地址搜尋無法載入，你仍可以手動輸入地址。",
         "title": "活動名稱",
         "category": "類別",
         "categories": {
@@ -310,6 +345,8 @@
       "description": "更新你的名稱、語言和付款資料。",
       "back": "我的活動",
       "form": {
+        "avatarType": "請選擇 JPG、PNG 或 WebP 圖片。",
+        "avatarSize": "圖片必須小於或等於 {mb} MB。",
         "displayName": "顯示名稱",
         "email": "電子郵件（唯讀）",
         "language": "偏好語言",
@@ -458,6 +495,7 @@
       "cancelWorking": "取消中…",
       "cancelError": "無法取消活動。",
       "form": {
+        "addressLoadError": "地址搜尋無法載入，你仍可以手動輸入地址。",
         "title": "活動名稱",
         "category": "類別",
         "categories": {

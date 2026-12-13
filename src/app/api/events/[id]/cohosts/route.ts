@@ -3,6 +3,7 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { sendCohostInviteEmail } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
+import { TIME_ZONE } from "@/lib/rules";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -47,7 +48,7 @@ export async function POST(request: Request, { params }: Props) {
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
   const { data: organizerProfile } = await admin.from("profiles").select("display_name, email").eq("id", user.id).maybeSingle();
-  const eventDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" }).format(new Date(event.starts_at));
+  const eventDate = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, dateStyle: "medium", timeStyle: "short" }).format(new Date(event.starts_at));
   const { data: invitedProfile } = profile?.id ? await admin.from("profiles").select("preferred_language").eq("id", profile.id).maybeSingle() : { data: null };
   const acceptUrl = siteLink(`/events/${eventId}/cohosts/accept?token=${cohost.invite_token}`, invitedProfile?.preferred_language);
 

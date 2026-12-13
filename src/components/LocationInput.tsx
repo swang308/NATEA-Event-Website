@@ -9,6 +9,7 @@ type Props = {
   placeholder: string;
   initialValue?: string;
   mapSetup?: string;
+  loadErrorText: string;
 };
 
 function mapsUrl(value: string) {
@@ -36,7 +37,7 @@ function loadMapsScript(apiKey: string): Promise<void> {
   return window.__nateaMapsLoading;
 }
 
-export function LocationInput({ label, name, mapLabel, placeholder, initialValue = "", mapSetup }: Props) {
+export function LocationInput({ label, name, mapLabel, placeholder, initialValue = "", mapSetup, loadErrorText }: Props) {
   const [address, setAddress] = useState(initialValue);
   const [loadError, setLoadError] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -79,7 +80,7 @@ export function LocationInput({ label, name, mapLabel, placeholder, initialValue
         <label className="block text-sm font-bold" htmlFor={name}>{label}</label>
         <input id={name} name={name} required defaultValue={initialValue} onChange={(event) => setAddress(event.target.value)} placeholder={placeholder} autoComplete="off" className="mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-teal" />
         {mapSetup && <p className="mt-2 text-xs text-muted">{mapSetup}</p>}
-        {loadError && <p className="mt-2 text-xs text-red-700">Address search could not load. You can still type the address manually.</p>}
+        {loadError && <p className="mt-2 text-xs text-red-700">{loadErrorText}</p>}
         {address && <a href={mapsUrl(address)} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-sm font-bold text-purple">{mapLabel} ↗</a>}
       </div>
     );

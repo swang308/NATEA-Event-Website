@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DeleteEventButton } from "@/components/DeleteEventButton";
 import { CancelEventButton } from "@/components/CancelEventButton";
 import { connection } from "next/server";
+import { TIME_ZONE, DEFAULT_EVENT_LENGTH_MS } from "@/lib/rules";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -16,7 +17,7 @@ export const instant = false;
 // the server runs in UTC, so getTimezoneOffset() would give the wrong time.
 function toTorontoInput(value: string | Date): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Toronto",
+    timeZone: TIME_ZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
@@ -69,7 +70,7 @@ export default async function EditEventPage({ params }: Props) {
   const startsAt = toTorontoInput(event.starts_at);
   const endsAt = event.ends_at
     ? toTorontoInput(event.ends_at)
-    : toTorontoInput(new Date(new Date(event.starts_at).getTime() + 2 * 60 * 60 * 1000));
+    : toTorontoInput(new Date(new Date(event.starts_at).getTime() + DEFAULT_EVENT_LENGTH_MS));
   const localDeadline = event.payment_deadline ? toTorontoInput(event.payment_deadline) : null;
   return <main className="min-h-screen bg-bg2 px-4 py-10 sm:px-6"><section className="mx-auto w-full max-w-2xl rounded-2xl border border-line bg-card p-8 md:p-12"><Link href="/" className="flex items-center gap-3">
     <span className="gradient-mix grid h-10 w-10 place-items-center rounded-xl text-lg font-bold text-white">N</span>

@@ -4,6 +4,7 @@ import { sendRsvpConfirmationEmail, sendRefundRequestedEmail, sendRsvpCancelledE
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { clearChoicesForRsvp } from "@/lib/choices";
 import { siteLink } from "@/lib/site";
+import { TIME_ZONE } from "@/lib/rules";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -13,7 +14,7 @@ async function notifyOrganizerOfCancel(eventId: string, userId: string, userEmai
     const { data: event } = await adminClient.from("events").select("title, organizer_id, starts_at").eq("id", eventId).single();
     const { data: attendee } = await adminClient.from("profiles").select("email, display_name").eq("id", userId).maybeSingle();
     const { data: organizer } = await adminClient.from("profiles").select("email, display_name, preferred_language").eq("id", event?.organizer_id).maybeSingle();
-    const eventDate = event ? new Date(event.starts_at).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" }) : "";
+    const eventDate = event ? new Date(event.starts_at).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" }) : "";
     if (event && organizer?.email) {
       await sendRsvpCancelledEmail({
         toEmail: organizer.email, toName: organizer.display_name ?? "there",
@@ -116,13 +117,13 @@ export async function POST(request: Request, { params }: Props) {
         toEmail: attendeeEmail,
         toName: attendeeProfile?.display_name ?? "there",
         eventTitle: event.title,
-        eventDate: new Date(event.starts_at).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" }),
+        eventDate: new Date(event.starts_at).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" }),
         eventLocation: event.location_type === "online" ? "Online" : event.location,
         eventUrl: siteLink(`/events/${event.id}`, attendeeProfile?.preferred_language),
         totalCents: event.price_cad * 100 * (1 + plusOnes),
         guestName: plusOnes > 0 ? plusOneName : null,
         etransferEmail: organizerProfile?.etransfer_email ?? organizerProfile?.email ?? null,
-        deadline: event.payment_deadline ? new Date(event.payment_deadline).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" }) : null,
+        deadline: event.payment_deadline ? new Date(event.payment_deadline).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" }) : null,
       });
     }
   } catch (emailError) {
@@ -187,7 +188,7 @@ export async function PATCH(request: Request, { params }: Props) {
           toEmail: organizer.email, toName: organizer.display_name ?? "there",
           attendeeName: attendee?.display_name ?? "An attendee", attendeeEmail: attendee?.email ?? user.email ?? "",
           refundEmail, eventTitle: event.title,
-          eventDate: new Date(event.starts_at).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" }),
+          eventDate: new Date(event.starts_at).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" }),
           amount: `$${event.price_cad * (1 + (rsvp.plus_ones ?? 0))} CAD`,
           reviewUrl: siteLink("/my-events?tab=organizing", organizer.preferred_language),
         });
@@ -198,7 +199,7 @@ export async function PATCH(request: Request, { params }: Props) {
         await sendCancelConfirmationEmail({
           toEmail: attendeeEmail, toName: attendee?.display_name ?? "there",
           eventTitle: event.title,
-          eventDate: new Date(event.starts_at).toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" }),
+          eventDate: new Date(event.starts_at).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" }),
           wasPaid: true, refundEmail,
         });
       }

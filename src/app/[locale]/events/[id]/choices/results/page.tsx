@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { canEditEvent } from "@/lib/cohosts";
 import { getChoiceResults } from "@/lib/choiceResults";
 import { SendChoicesEmailButton, type SendChoicesLabels } from "@/components/SendChoicesEmailButton";
+import { TIME_ZONE } from "@/lib/rules";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -52,7 +53,7 @@ export default async function ChoicesResultsPage({ params }: Props) {
   const results = await getChoiceResults(admin, id);
   if (!results) return message(t("notFound"), "/my-events", t("back"));
 
-  const dateFormat = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" });
+  const dateFormat = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: TIME_ZONE, dateStyle: "medium", timeStyle: "short" });
   const answered = results.people.filter((person) => person.complete);
   const notAnswered = results.people.filter((person) => !person.complete);
   const cutoffPassed = Boolean(results.cutoffAt && new Date(results.cutoffAt) <= new Date());

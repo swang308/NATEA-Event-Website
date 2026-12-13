@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { canEditEvent } from "@/lib/cohosts";
 import { getEventChoices } from "@/lib/choices";
+import { CHOICE_CATEGORY_NAME_MAX, CHOICE_DETAIL_NAME_MAX, CHOICE_OPTION_LABEL_MAX } from "@/lib/rules";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -111,7 +112,7 @@ export async function PUT(request: Request, { params }: Props) {
     for (const option of rawOptions) {
       const label = typeof option.label === "string" ? option.label.trim() : "";
       if (!label) continue; // empty rows are ignored
-      if (label.length > 100) return fail("Each option can be up to 100 characters.");
+      if (label.length > CHOICE_OPTION_LABEL_MAX) return fail(`Each option can be up to ${CHOICE_OPTION_LABEL_MAX} characters.`);
       if (seen.has(label.toLowerCase())) return fail(`"${name || "A category"}" has "${label}" twice.`);
       seen.add(label.toLowerCase());
 
@@ -124,13 +125,13 @@ export async function PUT(request: Request, { params }: Props) {
         for (const value of Array.isArray(detail.values) ? (detail.values as ValueInput[]) : []) {
           const valueLabel = typeof value.label === "string" ? value.label.trim() : "";
           if (!valueLabel) continue;
-          if (valueLabel.length > 100) return fail("Each detail choice can be up to 100 characters.");
+          if (valueLabel.length > CHOICE_OPTION_LABEL_MAX) return fail(`Each detail choice can be up to ${CHOICE_OPTION_LABEL_MAX} characters.`);
           if (seenValues.has(valueLabel.toLowerCase())) return fail(`The detail "${detailName}" of "${label}" has "${valueLabel}" twice.`);
           seenValues.add(valueLabel.toLowerCase());
           values.push({ id: typeof value.id === "string" ? value.id : undefined, label: valueLabel });
         }
         if (!detailName && values.length === 0) continue; // an empty detail row is ignored
-        if (!detailName || detailName.length > 50) return fail(`Every detail of "${label}" needs a name (up to 50 characters).`);
+        if (!detailName || detailName.length > CHOICE_DETAIL_NAME_MAX) return fail(`Every detail of "${label}" needs a name (up to ${CHOICE_DETAIL_NAME_MAX} characters).`);
         if (values.length === 0) return fail(`The detail "${detailName}" of "${label}" needs at least one choice.`);
         if (values.length > MAX_VALUES) return fail(`A detail can have up to ${MAX_VALUES} choices.`);
         if (seenDetails.has(detailName.toLowerCase())) return fail(`"${label}" has the detail "${detailName}" twice.`);
@@ -141,7 +142,7 @@ export async function PUT(request: Request, { params }: Props) {
       options.push({ id: typeof option.id === "string" ? option.id : undefined, label, details });
     }
     if (!name && options.length === 0) continue; // an empty category row is ignored
-    if (!name || name.length > 100) return fail("Every category needs a name (up to 100 characters).");
+    if (!name || name.length > CHOICE_CATEGORY_NAME_MAX) return fail(`Every category needs a name (up to ${CHOICE_CATEGORY_NAME_MAX} characters).`);
     if (options.length === 0) return fail(`"${name}" needs at least one option.`);
     if (options.length > MAX_OPTIONS) return fail(`"${name}" can have up to ${MAX_OPTIONS} options.`);
     cleaned.push({ id: typeof category.id === "string" ? category.id : undefined, name, allowMultiple: category.allowMultiple === true, options });

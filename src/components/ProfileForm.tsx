@@ -2,8 +2,11 @@
 
 import { FormEvent, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { AVATAR_MAX_BYTES, DISPLAY_NAME_MAX } from "@/lib/rules";
 
 export type ProfileFormLabels = {
+  avatarType: string;
+  avatarSize: string;
   displayName: string;
   email: string;
   language: string;
@@ -63,11 +66,11 @@ export function ProfileForm({ locale, userId, email, initialDisplayName, initial
   function handleAvatarFile(file: File | undefined) {
     if (!file) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      setError("Please choose a JPG, PNG, or WebP image.");
+      setError(labels.avatarType);
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      setError("The image must be 2 MB or smaller.");
+    if (file.size > AVATAR_MAX_BYTES) {
+      setError(labels.avatarSize.replace("{mb}", String(AVATAR_MAX_BYTES / (1024 * 1024))));
       return;
     }
     setError("");
@@ -163,7 +166,7 @@ export function ProfileForm({ locale, userId, email, initialDisplayName, initial
         )}
       </div>
 
-      <label className="block text-sm font-bold">{labels.displayName}<input required minLength={1} maxLength={100} value={displayName} onChange={(event) => setDisplayName(event.target.value)} className={fieldClass} /></label>
+      <label className="block text-sm font-bold">{labels.displayName}<input required minLength={1} maxLength={DISPLAY_NAME_MAX} value={displayName} onChange={(event) => setDisplayName(event.target.value)} className={fieldClass} /></label>
       <label className="block text-sm font-bold">{labels.email}<input type="email" value={email} readOnly className={`${fieldClass} bg-bg2 text-muted`} /></label>
       <label className="block text-sm font-bold">{labels.language}<select value={language} onChange={(event) => setLanguage(event.target.value as "en" | "zh-TW")} className={`${fieldClass} bg-white`}><option value="en">{labels.english}</option><option value="zh-TW">{labels.chinese}</option></select></label>
       <label className="block text-sm font-bold">{labels.etransferEmail}<span className="mt-1 block text-xs font-normal text-muted">{labels.etransferHelp}</span><input type="email" value={etransferEmail} onChange={(event) => setEtransferEmail(event.target.value)} placeholder="you@example.com" className={fieldClass} /></label>

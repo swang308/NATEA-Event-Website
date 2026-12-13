@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { canEditEvent } from "@/lib/cohosts";
 import { getEventChoices } from "@/lib/choices";
 import { ChoicesManager, type ChoicesManagerLabels } from "@/components/ChoicesManager";
+import { TIME_ZONE } from "@/lib/rules";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -14,7 +15,7 @@ export const instant = false;
 // Same format as the Edit page: Toronto time for a datetime-local input.
 function toTorontoInput(value: string | Date): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Toronto",
+    timeZone: TIME_ZONE,
     year: "numeric",
     month: "2-digit",
     day: "2-digit",

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 
 type Labels = {
+  menu: string;
   events: string;
   payment: string;
   line: string;
@@ -17,7 +18,7 @@ export function MobileMenu({ locale, labels, user, children }: { locale: string;
   const [open, setOpen] = useState(false);
   return (
     <div className="lg:hidden">
-      <button type="button" onClick={() => setOpen(!open)} aria-label="Menu" aria-expanded={open} className="grid h-10 w-10 place-items-center rounded-full border border-line text-xl font-bold">
+      <button type="button" onClick={() => setOpen(!open)} aria-label={labels.menu} aria-expanded={open} className="grid h-10 w-10 place-items-center rounded-full border border-line text-xl font-bold">
         {open ? "✕" : "☰"}
       </button>
       {open && (

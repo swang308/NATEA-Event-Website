@@ -1,7 +1,9 @@
 import { Link } from "@/i18n/navigation";
 import type { PublicEvent } from "@/lib/events";
+import { TIME_ZONE } from "@/lib/rules";
 
 export type EventCardLabels = {
+  online: string;
   going: string;
   open: string;
   spots: string;
@@ -25,7 +27,7 @@ const colors = {
 
 export function EventCard({ event, locale, labels }: Props) {
   const date = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", {
-    timeZone: "America/Toronto",
+    timeZone: TIME_ZONE,
     month: "short",
     day: "numeric",
     weekday: "short",
@@ -33,7 +35,7 @@ export function EventCard({ event, locale, labels }: Props) {
     minute: "2-digit",
   }).format(new Date(event.starts_at));
   const dateParts = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", {
-    timeZone: "America/Toronto",
+    timeZone: TIME_ZONE,
     month: "short",
     day: "2-digit",
   }).formatToParts(new Date(event.starts_at));
@@ -53,7 +55,7 @@ export function EventCard({ event, locale, labels }: Props) {
       </div>
       <div className="p-5">
         <h3 className="display text-xl font-bold leading-snug">{event.title}</h3>
-        <p className="mt-4 text-sm text-muted line-clamp-2">{date}<br />{event.location_type === "online" ? (locale === "zh-TW" ? "線上" : "Online") : event.location}</p>
+        <p className="mt-4 text-sm text-muted line-clamp-2">{date}<br />{event.location_type === "online" ? labels.online : event.location}</p>
         <div className="mt-5 flex items-center justify-between border-t border-line pt-4 text-sm">
           <span className="font-medium text-muted">● {labels.going.replace("{count}", String(event.attendee_count))}</span>
           <span className="font-bold text-teal-d">{event.price_cad === 0 ? labels.free : `$${event.price_cad}`}</span>

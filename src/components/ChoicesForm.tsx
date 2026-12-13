@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
+import { CHOICE_NOTE_MAX } from "@/lib/rules";
 
 type Detail = { id: string; name: string; required: boolean; values: { id: string; label: string }[] };
 type Category = { id: string; name: string; allowMultiple: boolean; options: { id: string; label: string; details: Detail[] }[] };
@@ -170,7 +171,7 @@ export function ChoicesForm({
                 id={`note-${person.key}`}
                 value={state[person.key].note}
                 onChange={(e) => setState((current) => ({ ...current, [person.key]: { ...current[person.key], note: e.target.value } }))}
-                maxLength={500}
+                maxLength={CHOICE_NOTE_MAX}
                 rows={2}
                 disabled={readOnly || busy}
                 className="mt-2 w-full rounded-xl border border-line bg-card px-4 py-2"

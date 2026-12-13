@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getAdminEmailRecipients, sendEventApprovalEmail, sendPublishedEventAnnouncement } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
+import { TIME_ZONE, DEFAULT_EVENT_LENGTH_MS, DEFAULT_PAYMENT_DEADLINE_BEFORE_MS, EVENT_TITLE_MAX } from "@/lib/rules";
 
 const categories = new Set(["Workshop", "Panel", "Social", "Study Group"]);
 const statuses = new Set(["draft", "pending", "published"]);
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
   const status = input.status;
   const paymentDeadlineInput = typeof input.paymentDeadline === "string" && input.paymentDeadline ? new Date(input.paymentDeadline) : null;
 
-  if (title.length < 1 || title.length > 200 || !categories.has(String(category)) || !isNonEmptyString(startsAt) || !isNonEmptyString(location) || !Number.isInteger(priceCad) || priceCad < 0 || !Number.isInteger(capacity) || capacity < 2 || !statuses.has(String(status))) {
+  if (title.length < 1 || title.length > EVENT_TITLE_MAX || !categories.has(String(category)) || !isNonEmptyString(startsAt) || !isNonEmptyString(location) || !Number.isInteger(priceCad) || priceCad < 0 || !Number.isInteger(capacity) || capacity < 2 || !statuses.has(String(status))) {
     return NextResponse.json({ error: "Please complete all event fields with valid values." }, { status: 400 });
   }
 
@@ -67,12 +68,12 @@ export async function POST(request: Request) {
   const endsAtInput = typeof input.endsAt === "string" && input.endsAt ? new Date(input.endsAt) : null;
   const endDate = endsAtInput && !Number.isNaN(endsAtInput.getTime())
     ? endsAtInput
-    : new Date(startDate.getTime() + 2 * 60 * 60 * 1000);
+    : new Date(startDate.getTime() + DEFAULT_EVENT_LENGTH_MS);
   if (endDate <= startDate) {
     return NextResponse.json({ error: "The end time must be after the start time." }, { status: 400 });
   }
 
-  const paymentDeadline = priceCad > 0 ? paymentDeadlineInput ?? new Date(startDate.getTime() - 24 * 60 * 60 * 1000) : null;
+  const paymentDeadline = priceCad > 0 ? paymentDeadlineInput ?? new Date(startDate.getTime() - DEFAULT_PAYMENT_DEADLINE_BEFORE_MS) : null;
   if (paymentDeadline && (Number.isNaN(paymentDeadline.getTime()) || paymentDeadline > startDate)) {
     return NextResponse.json({ error: "The payment deadline must be before the event starts." }, { status: 400 });
   }
@@ -168,7 +169,7 @@ async function notifyAdminsOfSubmission({
   capacity: number;
 }) {
   const admins = await getAdminEmailRecipients();
-  const eventDate = startsAt.toLocaleString("en-CA", { timeZone: "America/Toronto", dateStyle: "full", timeStyle: "short" });
+  const eventDate = startsAt.toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" });
   for (const admin of admins) {
     await sendEventApprovalEmail({
       toEmail: admin.email,

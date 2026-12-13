@@ -20,7 +20,7 @@ export default async function EventsPage({ params, searchParams }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("Routes.events");
-  const isChinese = locale === "zh-TW";
+  const tCommon = await getTranslations("Common");
   const events = await getPublishedEvents();
   const filter = (await searchParams)?.filter ?? "all";
   const filteredEvents =
@@ -42,10 +42,10 @@ export default async function EventsPage({ params, searchParams }: Props) {
           <div><p className="mb-3 text-sm font-bold uppercase tracking-[.18em] text-teal-d">{t("eyebrow")}</p><h1 className="display text-4xl font-extrabold">{t("title")}</h1></div>
           <div className="flex gap-2 rounded-full bg-white p-1 text-sm font-bold shadow-sm">
             {([
-              ["all", isChinese ? "全部" : "All"],
-              ["workshops", isChinese ? "工作坊" : "Workshops"],
-              ["free", isChinese ? "免費" : "Free"],
-              ["paid", isChinese ? "付費" : "Paid"],
+              ["all", tCommon("filters.all")],
+              ["workshops", tCommon("filters.workshops")],
+              ["free", tCommon("filters.free")],
+              ["paid", tCommon("filters.paid")],
             ] as const).map(([key, label]) => (
               <Link key={key} href={`/events?filter=${key}`} className={`rounded-full px-4 py-2 ${filter === key ? "bg-purple !text-white" : "text-muted"}`}>
                 {label}

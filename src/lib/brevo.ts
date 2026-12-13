@@ -11,6 +11,19 @@ export function escapeHtml(value: string | number | null | undefined): string {
     .replace(/'/g, "&#39;");
 }
 
+// The NATEA header (logo block) and footer shared by every email, so they look the same and are changed in one place.
+const EMAIL_TOP = `<div style="font-family: 'DM Sans', Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; color: #17202b;">
+  <div style="background: linear-gradient(135deg, #2ea6b5 0%, #7b2d8e 100%); padding: 32px 24px; text-align: center;">
+    <div style="display: inline-block; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 8px 14px; color: #ffffff; font-size: 24px; font-weight: bold;">N</div>
+    <div style="color: #ffffff; font-size: 22px; font-weight: bold; letter-spacing: 1px; margin-top: 12px;">NATEA</div>
+    <div style="color: rgba(255,255,255,0.85); font-size: 13px; margin-top: 4px;">TORONTO IT COMMUNITY</div>
+  </div>`;
+const EMAIL_BOTTOM = `  <div style="border-top: 1px solid #eeeeee; padding: 20px 24px; text-align: center;">
+    <p style="font-size: 13px; color: #888888; margin: 0;">Learn together, in Toronto.</p>
+    <p style="font-size: 13px; color: #888888; margin: 8px 0 0;">— The NATEA team</p>
+  </div>
+</div>`;
+
 export async function sendBrevoEmail(subject: string, recipients: EmailRecipient[], htmlContent: string) {
   const apiKey = process.env.BREVO_API_KEY;
   const senderEmail = process.env.BREVO_SENDER_EMAIL;
@@ -75,12 +88,7 @@ export async function sendPaymentReminderEmail({
   deadline: string;
   eventUrl: string;
 }) {
-  const html = `<div style="font-family: 'DM Sans', Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; color: #17202b;">
-  <div style="background: linear-gradient(135deg, #2ea6b5 0%, #7b2d8e 100%); padding: 32px 24px; text-align: center;">
-    <div style="display: inline-block; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 8px 14px; color: #ffffff; font-size: 24px; font-weight: bold;">N</div>
-    <div style="color: #ffffff; font-size: 22px; font-weight: bold; letter-spacing: 1px; margin-top: 12px;">NATEA</div>
-    <div style="color: rgba(255,255,255,0.85); font-size: 13px; margin-top: 4px;">TORONTO IT COMMUNITY</div>
-  </div>
+  const html = `${EMAIL_TOP}
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">Payment reminder: ${escapeHtml(eventTitle)}</h2>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, you RSVP'd for <strong>${escapeHtml(eventTitle)}</strong> but haven't paid yet. Please send <strong>${escapeHtml(amount)}</strong> by e-Transfer by <strong>${escapeHtml(deadline)}</strong> to keep your spot. The e-Transfer email is on the event page.</p>
@@ -88,11 +96,7 @@ export async function sendPaymentReminderEmail({
       <a href="${escapeHtml(eventUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">View event</a>
     </p>
   </div>
-  <div style="border-top: 1px solid #eeeeee; padding: 20px 24px; text-align: center;">
-    <p style="font-size: 13px; color: #888888; margin: 0;">Learn together, in Toronto.</p>
-    <p style="font-size: 13px; color: #888888; margin: 8px 0 0;">— The NATEA team</p>
-  </div>
-</div>`;
+${EMAIL_BOTTOM}`;
 
   await sendBrevoEmail(`Payment reminder: ${eventTitle}`, [{ email: toEmail, name: toName }], html);
 }
@@ -131,12 +135,7 @@ export async function sendRsvpConfirmationEmail({
     ? `<p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">Guest: <strong>${escapeHtml(guestName)}</strong></p>`
     : "";
 
-  const html = `<div style="font-family: 'DM Sans', Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; color: #17202b;">
-  <div style="background: linear-gradient(135deg, #2ea6b5 0%, #7b2d8e 100%); padding: 32px 24px; text-align: center;">
-    <div style="display: inline-block; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 8px 14px; color: #ffffff; font-size: 24px; font-weight: bold;">N</div>
-    <div style="color: #ffffff; font-size: 22px; font-weight: bold; letter-spacing: 1px; margin-top: 12px;">NATEA</div>
-    <div style="color: rgba(255,255,255,0.85); font-size: 13px; margin-top: 4px;">TORONTO IT COMMUNITY</div>
-  </div>
+  const html = `${EMAIL_TOP}
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">You're going to ${escapeHtml(eventTitle)}!</h2>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, thanks for signing up. Here are the details:</p>
@@ -148,11 +147,7 @@ export async function sendRsvpConfirmationEmail({
       <a href="${escapeHtml(eventUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">View event</a>
     </p>
   </div>
-  <div style="border-top: 1px solid #eeeeee; padding: 20px 24px; text-align: center;">
-    <p style="font-size: 13px; color: #888888; margin: 0;">Learn together, in Toronto.</p>
-    <p style="font-size: 13px; color: #888888; margin: 8px 0 0;">— The NATEA team</p>
-  </div>
-</div>`;
+${EMAIL_BOTTOM}`;
 
   await sendBrevoEmail(`You're going to ${eventTitle}`, [{ email: toEmail, name: toName }], html);
 }
@@ -188,12 +183,7 @@ export async function sendPaymentConfirmedEmail({
     ? `<p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">Guest: <strong>${escapeHtml(guestName)}</strong></p>`
     : "";
 
-  const html = `<div style="font-family: 'DM Sans', Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; color: #17202b;">
-  <div style="background: linear-gradient(135deg, #2ea6b5 0%, #7b2d8e 100%); padding: 32px 24px; text-align: center;">
-    <div style="display: inline-block; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 8px 14px; color: #ffffff; font-size: 24px; font-weight: bold;">N</div>
-    <div style="color: #ffffff; font-size: 22px; font-weight: bold; letter-spacing: 1px; margin-top: 12px;">NATEA</div>
-    <div style="color: rgba(255,255,255,0.85); font-size: 13px; margin-top: 4px;">TORONTO IT COMMUNITY</div>
-  </div>
+  const html = `${EMAIL_TOP}
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">Your payment was confirmed!</h2>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, ${confirmation} You're all set — see you there!</p>
@@ -204,11 +194,7 @@ export async function sendPaymentConfirmedEmail({
       <a href="${escapeHtml(eventUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">View event</a>
     </p>
   </div>
-  <div style="border-top: 1px solid #eeeeee; padding: 20px 24px; text-align: center;">
-    <p style="font-size: 13px; color: #888888; margin: 0;">Learn together, in Toronto.</p>
-    <p style="font-size: 13px; color: #888888; margin: 8px 0 0;">— The NATEA team</p>
-  </div>
-</div>`;
+${EMAIL_BOTTOM}`;
 
   await sendBrevoEmail(`Your payment was confirmed: ${eventTitle}`, [{ email: toEmail, name: toName }], html);
 }
@@ -239,12 +225,7 @@ export async function sendPaymentReportedEmail({
     ? `<p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">Guest: <strong>${escapeHtml(guestName)}</strong></p>`
     : "";
 
-  const html = `<div style="font-family: 'DM Sans', Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; color: #17202b;">
-  <div style="background: linear-gradient(135deg, #2ea6b5 0%, #7b2d8e 100%); padding: 32px 24px; text-align: center;">
-    <div style="display: inline-block; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 8px 14px; color: #ffffff; font-size: 24px; font-weight: bold;">N</div>
-    <div style="color: #ffffff; font-size: 22px; font-weight: bold; letter-spacing: 1px; margin-top: 12px;">NATEA</div>
-    <div style="color: rgba(255,255,255,0.85); font-size: 13px; margin-top: 4px;">TORONTO IT COMMUNITY</div>
-  </div>
+  const html = `${EMAIL_TOP}
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">Payment reported for ${escapeHtml(eventTitle)}</h2>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, <strong>${escapeHtml(attendeeName)}</strong> reported a payment of <strong>${escapeHtml(total)}</strong> for <strong>${escapeHtml(eventTitle)}</strong>.</p>
@@ -255,11 +236,7 @@ export async function sendPaymentReportedEmail({
       <a href="${escapeHtml(reviewUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">Review payment confirmations</a>
     </p>
   </div>
-  <div style="border-top: 1px solid #eeeeee; padding: 20px 24px; text-align: center;">
-    <p style="font-size: 13px; color: #888888; margin: 0;">Learn together, in Toronto.</p>
-    <p style="font-size: 13px; color: #888888; margin: 8px 0 0;">— The NATEA team</p>
-  </div>
-</div>`;
+${EMAIL_BOTTOM}`;
 
   await sendBrevoEmail(`Payment reported for ${eventTitle}`, [{ email: toEmail, name: toName }], html);
 }
@@ -285,12 +262,7 @@ export async function sendEventReminderEmail({
     ? `<p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">Guest: <strong>${escapeHtml(guestName)}</strong></p>`
     : "";
 
-  const html = `<div style="font-family: 'DM Sans', Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; color: #17202b;">
-  <div style="background: linear-gradient(135deg, #2ea6b5 0%, #7b2d8e 100%); padding: 32px 24px; text-align: center;">
-    <div style="display: inline-block; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 8px 14px; color: #ffffff; font-size: 24px; font-weight: bold;">N</div>
-    <div style="color: #ffffff; font-size: 22px; font-weight: bold; letter-spacing: 1px; margin-top: 12px;">NATEA</div>
-    <div style="color: rgba(255,255,255,0.85); font-size: 13px; margin-top: 4px;">TORONTO IT COMMUNITY</div>
-  </div>
+  const html = `${EMAIL_TOP}
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">See you soon — ${escapeHtml(eventTitle)}!</h2>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, your event is coming up. Here are the details:</p>
@@ -301,11 +273,7 @@ export async function sendEventReminderEmail({
       <a href="${escapeHtml(eventUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">View event</a>
     </p>
   </div>
-  <div style="border-top: 1px solid #eeeeee; padding: 20px 24px; text-align: center;">
-    <p style="font-size: 13px; color: #888888; margin: 0;">Learn together, in Toronto.</p>
-    <p style="font-size: 13px; color: #888888; margin: 8px 0 0;">— The NATEA team</p>
-  </div>
-</div>`;
+${EMAIL_BOTTOM}`;
 
   await sendBrevoEmail(`Reminder: ${eventTitle}`, [{ email: toEmail, name: toName }], html);
 }
@@ -334,12 +302,7 @@ export async function sendChoicesFormEmail({
     ? `<p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Please finish by <strong>${escapeHtml(cutoffText)}</strong>. You can change your picks until then.</p>`
     : "";
 
-  const html = `<div style="font-family: 'DM Sans', Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; color: #17202b;">
-  <div style="background: linear-gradient(135deg, #2ea6b5 0%, #7b2d8e 100%); padding: 32px 24px; text-align: center;">
-    <div style="display: inline-block; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 8px 14px; color: #ffffff; font-size: 24px; font-weight: bold;">N</div>
-    <div style="color: #ffffff; font-size: 22px; font-weight: bold; letter-spacing: 1px; margin-top: 12px;">NATEA</div>
-    <div style="color: rgba(255,255,255,0.85); font-size: 13px; margin-top: 4px;">TORONTO IT COMMUNITY</div>
-  </div>
+  const html = `${EMAIL_TOP}
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">${isReminder ? "Reminder: " : ""}Please choose your picks for ${escapeHtml(eventTitle)}</h2>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, the organizer needs to know your choices (like food and drinks) for you${guestLine}.</p>
@@ -351,11 +314,7 @@ export async function sendChoicesFormEmail({
     </p>
     <p style="font-size: 13px; line-height: 1.6; color: #888888; margin: 0;">If the page asks you to log in, log in first, then open My events and tap “Choose now”.</p>
   </div>
-  <div style="border-top: 1px solid #eeeeee; padding: 20px 24px; text-align: center;">
-    <p style="font-size: 13px; color: #888888; margin: 0;">Learn together, in Toronto.</p>
-    <p style="font-size: 13px; color: #888888; margin: 8px 0 0;">— The NATEA team</p>
-  </div>
-</div>`;
+${EMAIL_BOTTOM}`;
 
   await sendBrevoEmail(`${isReminder ? "Reminder: " : ""}Please choose your picks for ${eventTitle}`, [{ email: toEmail, name: toName }], html);
 }
@@ -381,12 +340,7 @@ export async function sendWaitlistPromotedEmail({
   const nextStep = amount
     ? `Please send <strong>${escapeHtml(amount)}</strong> by e-Transfer to confirm your spot. The e-Transfer email is on the event page.`
     : "You're all set, and no payment is needed. See you there!";
-  const html = `<div style="font-family: 'DM Sans', Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; color: #17202b;">
-  <div style="background: linear-gradient(135deg, #2ea6b5 0%, #7b2d8e 100%); padding: 32px 24px; text-align: center;">
-    <div style="display: inline-block; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 8px 14px; color: #ffffff; font-size: 24px; font-weight: bold;">N</div>
-    <div style="color: #ffffff; font-size: 22px; font-weight: bold; letter-spacing: 1px; margin-top: 12px;">NATEA</div>
-    <div style="color: rgba(255,255,255,0.85); font-size: 13px; margin-top: 4px;">TORONTO IT COMMUNITY</div>
-  </div>
+  const html = `${EMAIL_TOP}
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">You're in — ${escapeHtml(eventTitle)}!</h2>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, a spot opened up and you've been moved off the waitlist. ${nextStep}</p>
@@ -396,11 +350,7 @@ export async function sendWaitlistPromotedEmail({
       <a href="${escapeHtml(eventUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">View event</a>
     </p>
   </div>
-  <div style="border-top: 1px solid #eeeeee; padding: 20px 24px; text-align: center;">
-    <p style="font-size: 13px; color: #888888; margin: 0;">Learn together, in Toronto.</p>
-    <p style="font-size: 13px; color: #888888; margin: 8px 0 0;">— The NATEA team</p>
-  </div>
-</div>`;
+${EMAIL_BOTTOM}`;
 
   await sendBrevoEmail(`You're in: ${eventTitle}`, [{ email: toEmail, name: toName }], html);
 }
@@ -426,17 +376,14 @@ export async function sendRefundRequestedEmail({
   amount: string;
   reviewUrl: string;
 }) {
-  const html = `<div style="font-family: 'DM Sans', Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; color: #17202b;">
-  <div style="background: linear-gradient(135deg, #2ea6b5 0%, #7b2d8e 100%); padding: 32px 24px; text-align: center;">
-    <div style="color: #ffffff; font-size: 22px; font-weight: bold;">NATEA</div>
-  </div>
+  const html = `${EMAIL_TOP}
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px;">Refund requested: ${escapeHtml(eventTitle)}</h2>
     <p style="font-size: 15px; line-height: 1.6;">Hi ${escapeHtml(toName)}, <strong>${escapeHtml(attendeeName)}</strong> (${escapeHtml(attendeeEmail)}) requested a refund of <strong>${escapeHtml(amount)}</strong> for <strong>${escapeHtml(eventTitle)}</strong> (${escapeHtml(eventDate)}).</p>
     <p style="font-size: 15px; line-height: 1.6;">Please send the refund by e-Transfer to: <strong>${escapeHtml(refundEmail)}</strong></p>
     <p style="margin: 28px 0; text-align: center;"><a href="${escapeHtml(reviewUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">Review refund</a></p>
   </div>
-</div>`;
+${EMAIL_BOTTOM}`;
   await sendBrevoEmail(`Refund requested: ${eventTitle}`, [{ email: toEmail, name: toName }], html);
 }
 
@@ -462,12 +409,7 @@ export async function sendEventApprovalEmail({
   reviewUrl: string;
 }) {
   const price = priceCents === 0 ? "Free" : `$${(priceCents / 100).toFixed(2)} CAD`;
-  const html = `<div style="font-family: 'DM Sans', Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; color: #17202b;">
-  <div style="background: linear-gradient(135deg, #2ea6b5 0%, #7b2d8e 100%); padding: 32px 24px; text-align: center;">
-    <div style="display: inline-block; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 8px 14px; color: #ffffff; font-size: 24px; font-weight: bold;">N</div>
-    <div style="color: #ffffff; font-size: 22px; font-weight: bold; letter-spacing: 1px; margin-top: 12px;">NATEA</div>
-    <div style="color: rgba(255,255,255,0.85); font-size: 13px; margin-top: 4px;">TORONTO IT COMMUNITY</div>
-  </div>
+  const html = `${EMAIL_TOP}
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">New event awaiting approval: ${escapeHtml(eventTitle)}</h2>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, <strong>${escapeHtml(organizerName)}</strong> created a new event awaiting your approval.</p>
@@ -479,11 +421,7 @@ export async function sendEventApprovalEmail({
       <a href="${escapeHtml(reviewUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">Review event</a>
     </p>
   </div>
-  <div style="border-top: 1px solid #eeeeee; padding: 20px 24px; text-align: center;">
-    <p style="font-size: 13px; color: #888888; margin: 0;">Learn together, in Toronto.</p>
-    <p style="font-size: 13px; color: #888888; margin: 8px 0 0;">— The NATEA team</p>
-  </div>
-</div>`;
+${EMAIL_BOTTOM}`;
 
   await sendBrevoEmail(`New event awaiting approval: ${eventTitle}`, [{ email: toEmail, name: toName }], html);
 }
@@ -507,12 +445,7 @@ export async function sendRsvpCancelledEmail({
   wasPaid: boolean;
   eventUrl: string;
 }) {
-  const html = `<div style="font-family: 'DM Sans', Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; color: #17202b;">
-  <div style="background: linear-gradient(135deg, #2ea6b5 0%, #7b2d8e 100%); padding: 32px 24px; text-align: center;">
-    <div style="display: inline-block; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 8px 14px; color: #ffffff; font-size: 24px; font-weight: bold;">N</div>
-    <div style="color: #ffffff; font-size: 22px; font-weight: bold; letter-spacing: 1px; margin-top: 12px;">NATEA</div>
-    <div style="color: rgba(255,255,255,0.85); font-size: 13px; margin-top: 4px;">TORONTO IT COMMUNITY</div>
-  </div>
+  const html = `${EMAIL_TOP}
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">RSVP cancelled: ${escapeHtml(eventTitle)}</h2>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, <strong>${escapeHtml(attendeeName)}</strong> (${escapeHtml(attendeeEmail)}) cancelled their RSVP for <strong>${escapeHtml(eventTitle)}</strong> (${escapeHtml(eventDate)}).${wasPaid ? " They requested a refund — see the separate refund email for their e-Transfer address." : " No refund is needed."}</p>
@@ -520,11 +453,7 @@ export async function sendRsvpCancelledEmail({
       <a href="${escapeHtml(eventUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">View event</a>
     </p>
   </div>
-  <div style="border-top: 1px solid #eeeeee; padding: 20px 24px; text-align: center;">
-    <p style="font-size: 13px; color: #888888; margin: 0;">Learn together, in Toronto.</p>
-    <p style="font-size: 13px; color: #888888; margin: 8px 0 0;">— The NATEA team</p>
-  </div>
-</div>`;
+${EMAIL_BOTTOM}`;
 
   await sendBrevoEmail(`RSVP cancelled: ${eventTitle}`, [{ email: toEmail, name: toName }], html);
 }
@@ -544,23 +473,14 @@ export async function sendCancelConfirmationEmail({
   wasPaid: boolean;
   refundEmail: string | null;
 }) {
-  const html = `<div style="font-family: 'DM Sans', Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; color: #17202b;">
-  <div style="background: linear-gradient(135deg, #2ea6b5 0%, #7b2d8e 100%); padding: 32px 24px; text-align: center;">
-    <div style="display: inline-block; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 8px 14px; color: #ffffff; font-size: 24px; font-weight: bold;">N</div>
-    <div style="color: #ffffff; font-size: 22px; font-weight: bold; letter-spacing: 1px; margin-top: 12px;">NATEA</div>
-    <div style="color: rgba(255,255,255,0.85); font-size: 13px; margin-top: 4px;">TORONTO IT COMMUNITY</div>
-  </div>
+  const html = `${EMAIL_TOP}
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">Your RSVP is cancelled: ${escapeHtml(eventTitle)}</h2>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, your RSVP for <strong>${escapeHtml(eventTitle)}</strong> (${escapeHtml(eventDate)}) has been cancelled.</p>
     ${wasPaid ? `<p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">We've asked the organizer to refund you by e-Transfer${refundEmail ? ` to <strong>${escapeHtml(refundEmail)}</strong>` : ""}. Please allow a few days for the refund to arrive.</p>` : `<p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">No refund is needed for this RSVP.</p>`}
     <p style="font-size: 15px; line-height: 1.6; margin: 0;">Hope to see you at another NATEA event soon.</p>
   </div>
-  <div style="border-top: 1px solid #eeeeee; padding: 20px 24px; text-align: center;">
-    <p style="font-size: 13px; color: #888888; margin: 0;">Learn together, in Toronto.</p>
-    <p style="font-size: 13px; color: #888888; margin: 8px 0 0;">— The NATEA team</p>
-  </div>
-</div>`;
+${EMAIL_BOTTOM}`;
 
   await sendBrevoEmail(`Your RSVP is cancelled: ${eventTitle}`, [{ email: toEmail, name: toName }], html);
 }
@@ -580,23 +500,14 @@ export async function sendRefundConfirmedEmail({
   amount: string;
   refundEmail: string | null;
 }) {
-  const html = `<div style="font-family: 'DM Sans', Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; color: #17202b;">
-  <div style="background: linear-gradient(135deg, #2ea6b5 0%, #7b2d8e 100%); padding: 32px 24px; text-align: center;">
-    <div style="display: inline-block; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 8px 14px; color: #ffffff; font-size: 24px; font-weight: bold;">N</div>
-    <div style="color: #ffffff; font-size: 22px; font-weight: bold; letter-spacing: 1px; margin-top: 12px;">NATEA</div>
-    <div style="color: rgba(255,255,255,0.85); font-size: 13px; margin-top: 4px;">TORONTO IT COMMUNITY</div>
-  </div>
+  const html = `${EMAIL_TOP}
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">Your refund is on its way: ${escapeHtml(eventTitle)}</h2>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, the organizer has confirmed your refund of <strong>${escapeHtml(amount)}</strong> for <strong>${escapeHtml(eventTitle)}</strong> (${escapeHtml(eventDate)}).</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">The refund was sent by e-Transfer${refundEmail ? ` to <strong>${escapeHtml(refundEmail)}</strong>` : ""}. Please allow 1–2 business days for it to arrive, and check your spam folder if you don't see it.</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0;">Hope to see you at another NATEA event soon.</p>
   </div>
-  <div style="border-top: 1px solid #eeeeee; padding: 20px 24px; text-align: center;">
-    <p style="font-size: 13px; color: #888888; margin: 0;">Learn together, in Toronto.</p>
-    <p style="font-size: 13px; color: #888888; margin: 8px 0 0;">— The NATEA team</p>
-  </div>
-</div>`;
+${EMAIL_BOTTOM}`;
 
   await sendBrevoEmail(`Your refund is on its way: ${eventTitle}`, [{ email: toEmail, name: toName }], html);
 }

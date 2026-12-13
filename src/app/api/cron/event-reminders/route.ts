@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { sendEventReminderEmail } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
+import { TIME_ZONE, REMINDER_WINDOW_MS } from "@/lib/rules";
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
   if (!url || !serviceKey) return NextResponse.json({ error: "Server email configuration is incomplete." }, { status: 500 });
   const supabase = createClient(url, serviceKey);
   const now = new Date();
-  const windowEnd = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+  const windowEnd = new Date(now.getTime() + REMINDER_WINDOW_MS);
   const { data: events, error: eventError } = await supabase.from("events").select("id, title, starts_at, ends_at, location").eq("status", "published").gt("starts_at", now.toISOString()).lte("starts_at", windowEnd.toISOString());
   if (eventError) return NextResponse.json({ error: eventError.message }, { status: 500 });
 
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
     for (const rsvp of rsvps ?? []) {
       const { data: profile } = await supabase.from("profiles").select("email, display_name, preferred_language").eq("id", rsvp.user_id).maybeSingle();
       if (!profile) continue;
-      const eventDate = new Intl.DateTimeFormat("en-CA", { dateStyle: "full", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(event.starts_at));
+      const eventDate = new Intl.DateTimeFormat("en-CA", { dateStyle: "full", timeStyle: "short", timeZone: TIME_ZONE }).format(new Date(event.starts_at));
       await sendEventReminderEmail({
         toEmail: profile.email,
         toName: profile.display_name,

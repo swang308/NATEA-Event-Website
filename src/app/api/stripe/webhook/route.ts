@@ -6,6 +6,7 @@ import {
   getProfileEmailRecipient,
   sendPaymentConfirmedEmail,
 } from "@/lib/brevo";
+import { TIME_ZONE } from "@/lib/rules";
 
 export async function POST(request: Request) {
   const body = await request.text();
@@ -114,7 +115,7 @@ export async function POST(request: Request) {
         eventTitle: eventRow.title,
         eventDate: eventRow.starts_at
           ? new Date(eventRow.starts_at).toLocaleString("en-CA", {
-              timeZone: "America/Toronto",
+              timeZone: TIME_ZONE,
               dateStyle: "full",
               timeStyle: "short",
             })

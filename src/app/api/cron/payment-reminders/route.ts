@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { sendPaymentReminderEmail } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
+import { TIME_ZONE, REMINDER_WINDOW_MS } from "@/lib/rules";
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
   if (!url || !serviceKey) return NextResponse.json({ error: "Server email configuration is incomplete." }, { status: 500 });
   const supabase = createClient(url, serviceKey);
   const now = new Date();
-  const windowEnd = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+  const windowEnd = new Date(now.getTime() + REMINDER_WINDOW_MS);
   const { data: events, error: eventError } = await supabase.from("events").select("id, title, price_cad, etransfer_email, payment_deadline").eq("status", "published").gt("payment_deadline", now.toISOString()).lte("payment_deadline", windowEnd.toISOString());
   if (eventError) return NextResponse.json({ error: eventError.message }, { status: 500 });
 
@@ -30,7 +31,7 @@ export async function GET(request: Request) {
         toName: profile.display_name,
         eventTitle: event.title,
         amount: `$${event.price_cad} CAD`,
-        deadline: new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Toronto" }).format(new Date(event.payment_deadline)),
+        deadline: new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE }).format(new Date(event.payment_deadline)),
         eventUrl: siteLink(`/events/${event.id}`, profile.preferred_language),
       });
       await supabase.from("rsvps").update({ payment_reminder_sent_at: now.toISOString() }).eq("id", rsvp.id);

@@ -57,11 +57,88 @@ export default async function MyEventsPage({ params }: Props) {
   }
 
   const rsvps = rsvpsResult.data;
-  // Which of my events have a choices form (food, drink...)?
-  const { data: choiceRows } = (rsvps ?? []).length
-    ? await admin.from("event_choice_categories").select("event_id").in("event_id", (rsvps ?? []).map((row) => row.event_id))
-    : { data: [] as { event_id: string }[] };
-  const choiceEventIds = new Set((choiceRows ?? []).map((row) => row.event_id));
+  // The choices form (food, drink...): for each event I am going to, what is the state of my picks?
+  const myRsvps = rsvps ?? [];
+  const noRows = { data: [] as never[] };
+  const [{ data: categoryRows }, { data: cutoffRows }, { data: answerRows }] = myRsvps.length
+    ? await Promise.all([
+        admin.from("event_choice_categories").select("id, event_id, name").in("event_id", myRsvps.map((row) => row.event_id)).order("sort_order", { ascending: true }),
+        admin.from("events").select("id, choices_cutoff_at").in("id", myRsvps.map((row) => row.event_id)),
+        admin.from("event_choice_answers").select("rsvp_id, person, category_id, option_id").in("rsvp_id", myRsvps.map((row) => row.id)),
+      ])
+    : [noRows, noRows, noRows];
+  const optionIds = [...new Set((answerRows ?? []).map((row) => row.option_id))];
+  const { data: optionRows } = optionIds.length
+    ? await admin.from("event_choice_options").select("id, label").in("id", optionIds)
+    : noRows;
+  const optionLabel = new Map((optionRows ?? []).map((row) => [row.id, row.label]));
+  const choiceDate = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" });
+
+  const choiceInfo = new Map<string, { status: "todo" | "partial" | "done"; answered: number; needed: number; closed: boolean; cutoffText: string | null; lines: { who: string | null; text: string }[] }>();
+  for (const row of myRsvps) {
+    const categories = (categoryRows ?? []).filter((category) => category.event_id === row.event_id);
+    if (!categories.length) continue;
+    const hasGuest = ((row as { plus_ones?: number | null }).plus_ones ?? 0) > 0;
+    const people = hasGuest ? (["attendee", "guest"] as const) : (["attendee"] as const);
+    const mine = (answerRows ?? []).filter((answer) => answer.rsvp_id === row.id);
+    let answered = 0;
+    for (const person of people) for (const category of categories) if (mine.some((answer) => answer.person === person && answer.category_id === category.id)) answered += 1;
+    const needed = people.length * categories.length;
+    const textFor = (person: "attendee" | "guest") => categories
+      .map((category) => {
+        const labels = mine.filter((answer) => answer.person === person && answer.category_id === category.id).map((answer) => optionLabel.get(answer.option_id)).filter(Boolean);
+        return labels.length ? `${category.name}: ${labels.join(", ")}` : null;
+      })
+      .filter(Boolean)
+      .join(" \u00b7 ");
+    const lines = people.map((person) => ({
+      who: person === "guest" ? ((row as { plus_one_name?: string | null }).plus_one_name || t("guest")) : hasGuest ? profile?.display_name || null : null,
+      text: textFor(person),
+    })).filter((line) => line.text);
+    const cutoffValue = (cutoffRows ?? []).find((event) => event.id === row.event_id)?.choices_cutoff_at;
+    const cutoff = cutoffValue ? new Date(cutoffValue) : null;
+    choiceInfo.set(row.event_id, {
+      status: answered === 0 ? "todo" : answered >= needed ? "done" : "partial",
+      answered,
+      needed,
+      closed: Boolean(cutoff && cutoff <= now),
+      cutoffText: cutoff ? choiceDate.format(cutoff) : null,
+      lines,
+    });
+  }
+
+  const renderChoices = (row: { event_id: string; payment_status: string }) => {
+    const info = choiceInfo.get(row.event_id);
+    if (!info || !["paid", "free"].includes(row.payment_status)) return null;
+    const needsAction = !info.closed && info.status !== "done";
+    const tone = info.status === "done" ? "border-green-200 bg-green-50" : info.closed ? "border-line bg-bg2" : "border-amber-300 bg-amber-50";
+    const statusText = info.status === "done" ? t("choicesDone") : info.closed ? t("choicesMissed") : info.status === "partial" ? t("choicesPartial", { done: info.answered, total: info.needed }) : t("choicesTodo");
+    const buttonLabel = info.closed ? t("choicesView") : info.status === "todo" ? t("choicesChooseNow") : info.status === "partial" ? t("choicesFinish") : t("choicesChange");
+    const showButton = !(info.closed && info.answered === 0);
+    return (
+      <div className={`mt-4 rounded-xl border p-4 ${tone}`}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-bold text-ink">{t("choicesTitle")}</p>
+            <p className="mt-0.5 text-sm text-muted">{statusText}</p>
+          </div>
+          {showButton && (
+            <Link href={`/events/${row.event_id}/choices`} className={needsAction ? "rounded-full bg-teal px-5 py-2 text-sm font-bold text-white" : "rounded-full border border-line bg-white px-5 py-2 text-sm font-bold text-purple"}>
+              {buttonLabel}
+            </Link>
+          )}
+        </div>
+        {info.lines.length > 0 && (
+          <ul className="mt-3 space-y-1 border-t border-black/5 pt-3 text-sm text-ink">
+            {info.lines.map((line, index) => (
+              <li key={index}>{line.who ? <span className="font-bold">{line.who}: </span> : null}{line.text}</li>
+            ))}
+          </ul>
+        )}
+        {info.cutoffText && <p className="mt-2 text-xs text-muted">{info.closed ? t("choicesClosedOn", { date: info.cutoffText }) : t("choicesUntil", { date: info.cutoffText })}</p>}
+      </div>
+    );
+  };
   const hostedEventIds = (hostedEvents ?? []).map((event) => event.id);
 
   let hostedRsvpsResult;
@@ -155,7 +232,7 @@ export default async function MyEventsPage({ params }: Props) {
               error: t("error"),
             }}
           />
-        )}{choiceEventIds.has(rsvp.event_id) && (rsvp.payment_status === "paid" || rsvp.payment_status === "free") && <Link href={`/events/${rsvp.event_id}/choices`} className="mt-3 inline-flex rounded-full border border-line px-4 py-2 text-sm font-bold text-purple">{t("choicesLink")}</Link>}{isPaid && rsvp.payment_status === "unpaid" && <div className="mt-4 rounded-xl border border-line bg-white p-4">
+        )}{renderChoices(rsvp)}{isPaid && rsvp.payment_status === "unpaid" && <div className="mt-4 rounded-xl border border-line bg-white p-4">
           <p className="text-sm font-bold text-ink">{t("payByEtransferTitle")}</p>
           <p className="mt-2 text-sm leading-6 text-muted">{t("paymentInstructions", { amount: `$${eventInfo.price_cad * (1 + ((rsvp as { plus_ones?: number | null }).plus_ones ?? 0))} CAD`, email: eventInfo.etransfer_email || t("paymentEmailMissing") })}</p>
           {deadline && <p className="mt-2 text-xs font-bold text-muted">{t("paymentDeadline", { date: new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: "America/Toronto", dateStyle: "medium", timeStyle: "short" }).format(deadline) })}</p>}

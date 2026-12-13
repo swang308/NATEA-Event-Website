@@ -150,7 +150,17 @@
       }
     },
     "myEvents": {
-      "choicesLink": "活動選擇（餐點、飲料…）",
+      "choicesTitle": "\u4f60\u5728\u9019\u500b\u6d3b\u52d5\u7684\u9078\u64c7",
+      "choicesTodo": "\u4f60\u9084\u6c92\u6709\u9078\u64c7\u3002",
+      "choicesPartial": "\u5feb\u5b8c\u6210\u4e86\uff1a\u5df2\u56de\u7b54 {done} / {total} \u984c\u3002",
+      "choicesDone": "\u5b8c\u6210\u4e86\uff0c\u4f60\u7684\u9078\u64c7\u5df2\u5132\u5b58\u3002",
+      "choicesMissed": "\u671f\u9650\u5df2\u904e\u3002",
+      "choicesChooseNow": "\u7acb\u5373\u9078\u64c7",
+      "choicesFinish": "\u7e7c\u7e8c\u9078\u64c7",
+      "choicesChange": "\u4fee\u6539\u6211\u7684\u9078\u64c7",
+      "choicesView": "\u67e5\u770b\u6211\u7684\u9078\u64c7",
+      "choicesUntil": "\u5728 {date} \u4e4b\u524d\u90fd\u53ef\u4ee5\u4fee\u6539\u3002",
+      "choicesClosedOn": "\u671f\u9650\uff1a{date}\u3002",
       "paymentConfirmation": "你確定已經寄出 e-Transfer 了嗎？主辦人會確認你的付款。",
       "payByEtransferTitle": "以 e-Transfer 付款",
       "paymentInstructions": "請以 e-Transfer 寄送 {amount} 給 {email}。寄出後，請點下面的「我已寄出」。",

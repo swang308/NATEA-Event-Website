@@ -150,7 +150,17 @@
       }
     },
     "myEvents": {
-      "choicesLink": "Event choices (food, drink…)",
+      "choicesTitle": "Your choices for this event",
+      "choicesTodo": "You haven\u2019t chosen yet.",
+      "choicesPartial": "Almost there: {done} of {total} answered.",
+      "choicesDone": "All set. Your choices are saved.",
+      "choicesMissed": "The deadline passed.",
+      "choicesChooseNow": "Choose now",
+      "choicesFinish": "Finish choosing",
+      "choicesChange": "Change my choices",
+      "choicesView": "View my choices",
+      "choicesUntil": "You can change this until {date}.",
+      "choicesClosedOn": "Deadline: {date}.",
       "paymentConfirmation": "Are you sure you've sent the e-Transfer? The organizer will confirm your payment.",
       "payByEtransferTitle": "Pay by e-Transfer",
       "paymentInstructions": "Send {amount} by e-Transfer to {email}. After you send it, click “I've sent it” below.",

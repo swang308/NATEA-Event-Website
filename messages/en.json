@@ -123,10 +123,13 @@
       "backToLogin": "Back to log in"
     },
     "login": {
+      "noAccount": "No account yet?",
+      "signUpLink": "Sign up",
       "title": "Log in",
       "description": "Log in to manage your RSVPs and hosted events.",
       "back": "Back to home",
       "form": {
+        "invalidCredentials": "Email or password is wrong. No account yet? Sign up below. If you joined with Google, use “Continue with Google”.",
         "displayName": "Display name",
         "email": "Email",
         "password": "Password",

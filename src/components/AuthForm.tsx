@@ -18,6 +18,7 @@ export type AuthFormLabels = {
   confirmation: string;
   google: string;
   googleWorking: string;
+  invalidCredentials?: string;
 };
 
 type AuthFormProps = {
@@ -53,7 +54,14 @@ export function AuthForm({ mode, locale, labels }: AuthFormProps) {
           })
           : await supabase.auth.signInWithPassword({ email, password });
 
-      if (result.error) throw result.error;
+      if (result.error) {
+        // Supabase says only "Invalid login credentials": explain what it usually means (no account yet, Google account, or wrong password).
+        if (mode === "login" && labels.invalidCredentials && /invalid login credentials/i.test(result.error.message)) {
+          setError(labels.invalidCredentials);
+          return;
+        }
+        throw result.error;
+      }
 
       if (mode === "signup" && !result.data.session) {
         setConfirmation(labels.confirmation);

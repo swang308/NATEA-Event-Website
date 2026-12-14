@@ -123,10 +123,13 @@
       "backToLogin": "回登入頁面"
     },
     "login": {
+      "noAccount": "還沒有帳號？",
+      "signUpLink": "註冊",
       "title": "登入",
       "description": "登入以管理你的 RSVP 和主辦活動。",
       "back": "返回首頁",
       "form": {
+        "invalidCredentials": "Email 或密碼不正確。還沒有帳號嗎？請在下方註冊。如果你是用 Google 加入的，請點「使用 Google 繼續」。",
         "displayName": "顯示名稱",
         "email": "Email",
         "password": "密碼",

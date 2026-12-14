@@ -23,6 +23,7 @@ export default async function LoginPage({ params }: Props) {
         <h1 className="display mt-8 text-4xl font-extrabold">{t("title")}</h1>
         <p className="mt-4 leading-7 text-muted">{t("description")}</p>
         <AuthForm mode="login" locale={locale} labels={t.raw("form") as AuthFormLabels} />
+        <p className="mt-4 text-center text-sm text-muted">{t("noAccount")} <Link href="/signup" className="font-bold text-purple underline">{t("signUpLink")}</Link></p>
         <div className="mt-6 flex items-center justify-between">
           <Link href="/forgot-password" className="font-bold text-teal-d">{tCommon("forgotPassword")}</Link>
           <Link href="/" className="font-bold text-purple">{t("back")}</Link>

@@ -615,7 +615,7 @@
       "working": "傳送中…",
       "error": "發生錯誤，請再試一次。",
       "sentConfirmation": "謝謝！主辦人將確認你的付款。",
-      "confirmation": "你已經寄出 e-Transfer 了嗎？",
+      "confirmation": "你確定已經寄出 e-Transfer 了嗎？主辦人會確認你的付款。",
       "emailMissing": "主辦人"
     },
     "statuses": {

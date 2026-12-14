@@ -615,7 +615,7 @@
       "working": "Sending…",
       "error": "Something went wrong. Please try again.",
       "sentConfirmation": "Thanks! The organizer will confirm your payment.",
-      "confirmation": "Have you sent the e-Transfer?",
+      "confirmation": "Are you sure you've sent the e-Transfer? The organizer will confirm your payment.",
       "emailMissing": "the organizer"
     },
     "statuses": {

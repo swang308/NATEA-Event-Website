@@ -50,7 +50,11 @@ export function AuthForm({ mode, locale, labels }: AuthFormProps) {
           ? await supabase.auth.signUp({
             email,
             password,
-            options: { data: { display_name: displayName, preferred_language: preferredLanguage } },
+            options: {
+              data: { display_name: displayName, preferred_language: preferredLanguage },
+              // After clicking "Confirm email address", go to the login page with a "confirmed" message.
+              emailRedirectTo: `${window.location.origin}/${locale}/login?confirmed=1`,
+            },
           })
           : await supabase.auth.signInWithPassword({ email, password });
 

@@ -123,6 +123,7 @@
       "backToLogin": "Back to log in"
     },
     "login": {
+      "emailConfirmed": "Your email is confirmed. Log in to continue.",
       "noAccount": "No account yet?",
       "signUpLink": "Sign up",
       "title": "Log in",

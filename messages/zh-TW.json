@@ -123,6 +123,7 @@
       "backToLogin": "回登入頁面"
     },
     "login": {
+      "emailConfirmed": "你的 Email 已確認，請登入繼續。",
       "noAccount": "還沒有帳號？",
       "signUpLink": "註冊",
       "title": "登入",

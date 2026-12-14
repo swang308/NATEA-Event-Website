@@ -1,5 +1,6 @@
 type EmailRecipient = { email: string; name?: string; locale?: string };
 import { createClient } from "@supabase/supabase-js";
+import { getSiteUrl } from "@/lib/site";
 
 // Makes text safe to put inside email HTML. A name like "<b>Hi</b>" then shows as plain text instead of being treated as HTML.
 export function escapeHtml(value: string | number | null | undefined): string {
@@ -14,7 +15,7 @@ export function escapeHtml(value: string | number | null | undefined): string {
 // The NATEA header (logo block) and footer shared by every email, so they look the same and are changed in one place.
 const EMAIL_TOP = `<div style="font-family: 'DM Sans', Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; background: #ffffff; color: #17202b;">
   <div style="background: linear-gradient(135deg, #2ea6b5 0%, #7b2d8e 100%); padding: 32px 24px; text-align: center;">
-    <div style="display: inline-block; background: rgba(255,255,255,0.2); border-radius: 12px; padding: 8px 14px; color: #ffffff; font-size: 24px; font-weight: bold;">N</div>
+    <img src="${getSiteUrl()}/natea-logo-email.png" width="56" height="56" alt="NATEA" style="display: inline-block; width: 56px; height: 56px; border: 0; border-radius: 12px;" />
     <div style="color: #ffffff; font-size: 22px; font-weight: bold; letter-spacing: 1px; margin-top: 12px;">NATEA</div>
     <div style="color: rgba(255,255,255,0.85); font-size: 13px; margin-top: 4px;">TORONTO IT COMMUNITY</div>
   </div>`;

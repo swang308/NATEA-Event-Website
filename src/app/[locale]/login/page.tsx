@@ -4,11 +4,12 @@ import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { NateaLogo } from "@/components/NateaLogo";
 
-type Props = { params: Promise<{ locale: string }> };
+type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ confirmed?: string }> };
 export const instant = false;
 export function generateStaticParams() { return routing.locales.map((locale) => ({ locale })); }
-export default async function LoginPage({ params }: Props) {
+export default async function LoginPage({ params, searchParams }: Props) {
   const { locale } = await params;
+  const { confirmed } = await searchParams;
   setRequestLocale(locale);
   const t = await getTranslations("Routes.login");
   const tCommon = await getTranslations("Common");
@@ -22,6 +23,7 @@ export default async function LoginPage({ params }: Props) {
 
         <h1 className="display mt-8 text-4xl font-extrabold">{t("title")}</h1>
         <p className="mt-4 leading-7 text-muted">{t("description")}</p>
+        {confirmed && <p role="status" className="mt-6 rounded-xl bg-green-50 px-4 py-3 text-sm font-bold text-green-800">{t("emailConfirmed")}</p>}
         <AuthForm mode="login" locale={locale} labels={t.raw("form") as AuthFormLabels} />
         <p className="mt-4 text-center text-sm text-muted">{t("noAccount")} <Link href="/signup" className="font-bold text-purple underline">{t("signUpLink")}</Link></p>
         <div className="mt-6 flex items-center justify-between">

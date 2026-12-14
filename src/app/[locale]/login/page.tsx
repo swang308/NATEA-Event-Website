@@ -2,6 +2,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AuthForm, AuthFormLabels } from "@/components/AuthForm";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
+import { NateaLogo } from "@/components/NateaLogo";
 
 type Props = { params: Promise<{ locale: string }> };
 export const instant = false;
@@ -15,7 +16,7 @@ export default async function LoginPage({ params }: Props) {
     <main className="grid min-h-screen place-items-center bg-bg2 px-5">
       <section className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 shadow-sm">
         <Link href="/" className="flex items-center gap-3">
-          <span className="gradient-mix grid h-10 w-10 place-items-center rounded-xl text-lg font-bold text-white">N</span>
+          <NateaLogo />
           <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
         </Link>
 

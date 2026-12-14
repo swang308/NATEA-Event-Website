@@ -1,4 +1,5 @@
 import { Link } from "@/i18n/navigation";
+import { NateaLogo } from "@/components/NateaLogo";
 
 type Props = {
   title: string;
@@ -11,7 +12,7 @@ export function RoutePlaceholder({ title, description, back }: Props) {
     <main className="grid min-h-screen place-items-center bg-bg2 px-5">
       <section className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 text-center shadow-sm">
         <Link href="/" className="flex items-center gap-3">
-          <span className="gradient-mix grid h-10 w-10 place-items-center rounded-xl text-lg font-bold text-white">N</span>
+          <NateaLogo />
           <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
         </Link>
 

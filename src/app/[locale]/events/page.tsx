@@ -3,6 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { EventCard, EventCardLabels } from "@/components/EventCard";
 import { getPublishedEvents } from "@/lib/events";
 import { routing } from "@/i18n/routing";
+import { NateaLogo } from "@/components/NateaLogo";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -34,7 +35,7 @@ export default async function EventsPage({ params, searchParams }: Props) {
     <main className="min-h-screen bg-bg2 py-10">
       <div className="container">
         <Link href="/" className="flex items-center gap-3">
-          <span className="gradient-mix grid h-10 w-10 place-items-center rounded-xl text-lg font-bold text-white">N</span>
+          <NateaLogo />
           <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
         </Link>
 

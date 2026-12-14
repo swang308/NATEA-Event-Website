@@ -7,6 +7,7 @@ import { canEditEvent } from "@/lib/cohosts";
 import { getEventChoices } from "@/lib/choices";
 import { ChoicesManager, type ChoicesManagerLabels } from "@/components/ChoicesManager";
 import { TIME_ZONE } from "@/lib/rules";
+import { NateaLogo } from "@/components/NateaLogo";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -32,7 +33,7 @@ function Card({ children }: { children: React.ReactNode }) {
     <main className="min-h-screen bg-bg2 px-4 py-10 sm:px-6">
       <section className="mx-auto w-full max-w-2xl rounded-2xl border border-line bg-card p-6 md:p-10">
         <Link href="/" className="flex items-center gap-3">
-          <span className="gradient-mix grid h-10 w-10 place-items-center rounded-xl text-lg font-bold text-white">N</span>
+          <NateaLogo />
           <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
         </Link>
         {children}

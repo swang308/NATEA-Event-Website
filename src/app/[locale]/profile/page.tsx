@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileForm, ProfileFormLabels } from "@/components/ProfileForm";
 import { routing } from "@/i18n/routing";
+import { NateaLogo } from "@/components/NateaLogo";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -31,7 +32,7 @@ export default async function ProfilePage({ params }: Props) {
       <section className="mx-auto w-full max-w-2xl rounded-2xl border border-line bg-card p-8 shadow-sm md:p-12">
         <div className="flex items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3">
-            <span className="gradient-mix grid h-10 w-10 place-items-center rounded-xl text-lg font-bold text-white">N</span>
+            <NateaLogo />
             <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
           </Link>
           <Link href="/my-events" className="font-bold text-purple">{t("back")}</Link>

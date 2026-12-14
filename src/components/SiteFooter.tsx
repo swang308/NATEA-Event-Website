@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { NateaLogo } from "@/components/NateaLogo";
 import { LINE_GROUP_URL } from "@/lib/site";
 
 export async function SiteFooter({ locale }: { locale: string }) {
@@ -8,7 +9,7 @@ export async function SiteFooter({ locale }: { locale: string }) {
     <footer className="border-t border-line bg-card py-10">
       <div className="container flex flex-wrap items-center justify-between gap-6">
         <Link href="/" className="flex items-center gap-3">
-          <img src="/natea-logo.svg" alt="NATEA" className="h-10 w-10" />
+          <NateaLogo />
           <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
         </Link>
         <p className="text-sm text-muted">{t("footerTagline")}</p>

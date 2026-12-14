@@ -8,6 +8,7 @@ import { DeleteEventButton } from "@/components/DeleteEventButton";
 import { CancelEventButton } from "@/components/CancelEventButton";
 import { connection } from "next/server";
 import { TIME_ZONE, DEFAULT_EVENT_LENGTH_MS } from "@/lib/rules";
+import { NateaLogo } from "@/components/NateaLogo";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -46,7 +47,7 @@ export default async function EditEventPage({ params }: Props) {
   ]);
   if (!event) {
     return <main className="grid min-h-screen place-items-center bg-bg2 px-5"><section className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 text-center shadow-sm"><Link href="/" className="flex items-center justify-center gap-3">
-      <span className="gradient-mix grid h-10 w-10 place-items-center rounded-xl text-lg font-bold text-white">N</span>
+      <NateaLogo />
       <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
     </Link>
       <h1 className="display mt-8 text-3xl font-extrabold">{t("notOrganizer")}</h1><p className="mt-4 text-muted">{t("notOrganizerDescription")}</p><Link href="/my-events" className="mt-8 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{t("backToMyEvents")}</Link></section></main>;
@@ -62,7 +63,7 @@ export default async function EditEventPage({ params }: Props) {
   const canEdit = event.organizer_id === user.id || isAdmin || Boolean(cohost);
   if (!canEdit) {
     return <main className="grid min-h-screen place-items-center bg-bg2 px-5"><section className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 text-center shadow-sm"><Link href="/" className="flex items-center justify-center gap-3">
-      <span className="gradient-mix grid h-10 w-10 place-items-center rounded-xl text-lg font-bold text-white">N</span>
+      <NateaLogo />
       <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
     </Link>
       <h1 className="display mt-8 text-3xl font-extrabold">{t("notOrganizer")}</h1><p className="mt-4 text-muted">{t("notOrganizerDescription")}</p><Link href="/my-events" className="mt-8 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{t("backToMyEvents")}</Link></section></main>;
@@ -74,7 +75,7 @@ export default async function EditEventPage({ params }: Props) {
     : toTorontoInput(new Date(new Date(event.starts_at).getTime() + DEFAULT_EVENT_LENGTH_MS));
   const localDeadline = event.payment_deadline ? toTorontoInput(event.payment_deadline) : null;
   return <main className="min-h-screen bg-bg2 px-4 py-10 sm:px-6"><section className="mx-auto w-full max-w-2xl rounded-2xl border border-line bg-card p-8 md:p-12"><Link href="/" className="flex items-center gap-3">
-    <span className="gradient-mix grid h-10 w-10 place-items-center rounded-xl text-lg font-bold text-white">N</span>
+    <NateaLogo />
     <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
   </Link>
     <h1 className="display mt-8 text-4xl font-extrabold">{t("title")}</h1><p className="mt-4 text-muted">{t("description")}</p><EventForm eventId={id} initial={{

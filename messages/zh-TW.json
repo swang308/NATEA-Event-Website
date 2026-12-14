@@ -191,6 +191,19 @@
       }
     },
     "myEvents": {
+      "remindUnpaid": {
+        "title": "還有 {count} 人尚未付款",
+        "hint": "寄 Email 提醒已報名但尚未付款的人。已點「我已寄出」的人不會收到，因為他們正在等主辦人確認。",
+        "labels": {
+          "button": "提醒未付款的人（{count}）",
+          "sending": "寄送中…",
+          "confirm": "要寄付款提醒給 {count} 位尚未付款的人嗎？",
+          "sent": "已寄出提醒：{count} 封",
+          "failed": "{failed} 封寄送失敗，請稍後再試。",
+          "error": "無法寄出提醒。",
+          "lastSent": "上次提醒：{date}"
+        }
+      },
       "pastEvents": "過去的活動",
       "online": "線上",
       "greeting": "嗨，{name}！歡迎回來，這裡是你的所有活動，期待很快見到你！",

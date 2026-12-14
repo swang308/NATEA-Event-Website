@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 
   let sent = 0;
   for (const event of events ?? []) {
-    const { data: rsvps, error: rsvpError } = await supabase.from("rsvps").select("id, user_id, payment_reminder_sent_at").eq("event_id", event.id).eq("payment_status", "unpaid").is("payment_reminder_sent_at", null);
+    const { data: rsvps, error: rsvpError } = await supabase.from("rsvps").select("id, user_id, plus_ones, payment_reminder_sent_at").eq("event_id", event.id).eq("payment_status", "unpaid").is("payment_reminder_sent_at", null);
     if (rsvpError) return NextResponse.json({ error: rsvpError.message }, { status: 500 });
     for (const rsvp of rsvps ?? []) {
       const { data: profile } = await supabase.from("profiles").select("email, display_name, preferred_language").eq("id", rsvp.user_id).maybeSingle();
@@ -30,7 +30,8 @@ export async function GET(request: Request) {
         toEmail: profile.email,
         toName: profile.display_name,
         eventTitle: event.title,
-        amount: `$${event.price_cad} CAD`,
+        // The amount includes their guest, if they bring one.
+        amount: `$${event.price_cad * (1 + (rsvp.plus_ones ?? 0))} CAD`,
         deadline: new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE }).format(new Date(event.payment_deadline)),
         eventUrl: siteLink(`/events/${event.id}`, profile.preferred_language),
       });

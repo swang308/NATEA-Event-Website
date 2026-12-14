@@ -21,6 +21,9 @@ export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 // Daily reminder emails (the cron runs once a day, so the window must be longer than a day)
 export const REMINDER_WINDOW_MS = 48 * HOUR;
 
+// Organizer's "Remind unpaid people" email: wait at least this long between sends
+export const PAYMENT_REMINDER_WAIT_MS = 10 * MINUTE;
+
 // Choices form (food, drink...)
 export const CHOICE_CATEGORY_NAME_MAX = 100;
 export const CHOICE_OPTION_LABEL_MAX = 100;

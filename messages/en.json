@@ -191,6 +191,19 @@
       }
     },
     "myEvents": {
+      "remindUnpaid": {
+        "title": "{count} people haven’t paid yet",
+        "hint": "Email everyone who RSVP’d but hasn’t paid. People who clicked “I’ve sent it” are not included, because they are waiting for the organizer to confirm.",
+        "labels": {
+          "button": "Remind unpaid people ({count})",
+          "sending": "Sending…",
+          "confirm": "Email a payment reminder to {count} people who haven’t paid yet?",
+          "sent": "Reminders sent: {count}",
+          "failed": "{failed} failed. Try again in a moment.",
+          "error": "Could not send the reminders.",
+          "lastSent": "Last reminder: {date}"
+        }
+      },
       "pastEvents": "Past events",
       "online": "Online",
       "greeting": "Hi {name}, welcome back! Here’s everything for your events, we would like to see you soon!",

@@ -81,6 +81,7 @@ export async function sendPaymentReminderEmail({
   amount,
   deadline,
   eventUrl,
+  etransferEmail = null,
 }: {
   toEmail: string;
   toName: string;
@@ -88,11 +89,17 @@ export async function sendPaymentReminderEmail({
   amount: string;
   deadline: string;
   eventUrl: string;
+  // Where to send the e-Transfer (the event's e-Transfer email, or the organizer's)
+  etransferEmail?: string | null;
 }) {
   const html = `${EMAIL_TOP}
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">Payment reminder: ${escapeHtml(eventTitle)}</h2>
-    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, you RSVP'd for <strong>${escapeHtml(eventTitle)}</strong> but haven't paid yet. Please send <strong>${escapeHtml(amount)}</strong> by e-Transfer by <strong>${escapeHtml(deadline)}</strong> to keep your spot. The e-Transfer email is on the event page.</p>
+    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, you RSVP'd for <strong>${escapeHtml(eventTitle)}</strong> but haven't paid yet. Please send <strong>${escapeHtml(amount)}</strong> by e-Transfer by <strong>${escapeHtml(deadline)}</strong> to keep your spot.</p>
+    ${etransferEmail
+      ? `<p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Send the e-Transfer to: <strong>${escapeHtml(etransferEmail)}</strong></p>
+    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">After you send it, open the event page and click <strong>“I've sent it”</strong>.</p>`
+      : `<p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">The e-Transfer email is on the event page.</p>`}
     <p style="margin: 28px 0; text-align: center;">
       <a href="${escapeHtml(eventUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">View event</a>
     </p>

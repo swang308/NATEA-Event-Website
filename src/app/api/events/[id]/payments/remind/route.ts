@@ -28,7 +28,7 @@ export async function POST(_request: Request, { params }: Props) {
 
   const { data: event } = await admin
     .from("events")
-    .select("id, title, status, price_cad, starts_at, payment_deadline, organizer_id, payment_reminder_sent_at")
+    .select("id, title, status, price_cad, starts_at, payment_deadline, organizer_id, etransfer_email, payment_reminder_sent_at")
     .eq("id", eventId)
     .maybeSingle();
   if (!event || event.status !== "published") return fail("Event not found", 404);
@@ -54,6 +54,10 @@ export async function POST(_request: Request, { params }: Props) {
     ? new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE }).format(new Date(event.payment_deadline))
     : "before the event";
 
+  // The event's e-Transfer email, or else the organizer's.
+  const { data: organizer } = await admin.from("profiles").select("email, etransfer_email").eq("id", event.organizer_id).maybeSingle();
+  const etransferEmail = event.etransfer_email || organizer?.etransfer_email || organizer?.email || null;
+
   let sent = 0;
   let failed = 0;
   for (const rsvp of rsvps) {
@@ -70,6 +74,7 @@ export async function POST(_request: Request, { params }: Props) {
         amount: `$${event.price_cad * (1 + (rsvp.plus_ones ?? 0))} CAD`,
         deadline: deadlineText,
         eventUrl: siteLink(`/events/${event.id}`, person.preferred_language),
+        etransferEmail,
       });
       sent += 1;
     } catch (error) {

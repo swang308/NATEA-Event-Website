@@ -60,7 +60,12 @@ export default async function MyEventsPage({ params, searchParams }: Props) {
     );
   }
 
-  const rsvps = rsvpsResult.data;
+  // Events I'm going to: soonest event first, later events after.
+  const eventStart = (row: { events: unknown }) => {
+    const info = (Array.isArray(row.events) ? row.events[0] : row.events) as { starts_at?: string } | null;
+    return info?.starts_at ? new Date(info.starts_at).getTime() : Number.MAX_SAFE_INTEGER;
+  };
+  const rsvps = rsvpsResult.data ? [...rsvpsResult.data].sort((a, b) => eventStart(a) - eventStart(b)) : rsvpsResult.data;
   // The choices form (food, drink...): for each event I am going to, what is the state of my picks?
   const myRsvps = rsvps ?? [];
   const noRows = { data: [] as never[] };

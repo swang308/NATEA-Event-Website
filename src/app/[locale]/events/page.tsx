@@ -55,7 +55,7 @@ export default async function EventsPage({ params, searchParams }: Props) {
         </div>
 
         {filteredEvents.length === 0 ? (
-          <div className="mt-10 rounded-2xl border border-dashed border-line bg-card p-12 text-center"><p className="text-lg font-bold">{t("empty")}</p><p className="mt-2 text-muted">{t("emptyDescription")}</p></div>
+          <div className="mt-10 rounded-2xl border border-dashed border-line bg-card p-12 text-center"><p className="text-lg font-bold">{events.length > 0 ? t("emptyFiltered") : t("empty")}</p><p className="mt-2 text-muted">{events.length > 0 ? t("emptyFilteredDescription") : t("emptyDescription")}</p></div>
         ) : (
           <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{filteredEvents.map((event) => <EventCard key={event.id} event={event} locale={locale} labels={t.raw("card") as EventCardLabels} />)}</div>
         )}

@@ -52,6 +52,8 @@
       "tagline": "Learn together, in Toronto."
     },
     "events": {
+      "emptyFiltered": "No events match this filter",
+      "emptyFilteredDescription": "Try another filter, or choose All to see every event.",
       "eyebrow": "EXPLORE THE COMMUNITY",
       "title": "Upcoming events",
       "all": "All",
@@ -61,6 +63,7 @@
       "empty": "No published events yet",
       "emptyDescription": "Check back soon for the next NATEA event.",
       "card": {
+        "spotOne": "1 spot left",
         "online": "Online",
         "going": "{count} going",
         "open": "Open",
@@ -159,6 +162,8 @@
       }
     },
     "events": {
+      "emptyFiltered": "No events match this filter",
+      "emptyFilteredDescription": "Try another filter, or choose All to see every event.",
       "title": "Events",
       "description": "Browse upcoming events from the NATEA community.",
       "back": "Back to home",
@@ -166,6 +171,7 @@
       "empty": "No published events yet",
       "emptyDescription": "Check back soon for the next NATEA event.",
       "card": {
+        "spotOne": "1 spot left",
         "online": "Online",
         "going": "{count} going",
         "open": "Open",
@@ -181,6 +187,7 @@
       }
     },
     "myEvents": {
+      "online": "Online",
       "greeting": "Hi {name}, welcome back! Here’s everything for your events, we would like to see you soon!",
       "tabToDo": "{count} to do",
       "tabToReview": "{count} to review",

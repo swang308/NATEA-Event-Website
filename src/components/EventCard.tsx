@@ -7,6 +7,7 @@ export type EventCardLabels = {
   going: string;
   open: string;
   spots: string;
+  spotOne: string;
   details: string;
   free: string;
   categories: Record<PublicEvent["category"], string>;
@@ -61,7 +62,7 @@ export function EventCard({ event, locale, labels }: Props) {
           <span className="font-bold text-teal-d">{event.price_cad === 0 ? labels.free : `$${event.price_cad}`}</span>
         </div>
         <div className="mt-4 flex items-center justify-between text-xs font-medium text-muted">
-          <span>{spots > 0 ? labels.spots.replace("{count}", String(spots)) : labels.open}</span>
+          <span>{spots > 0 ? (spots === 1 ? labels.spotOne : labels.spots.replace("{count}", String(spots))) : labels.open}</span>
           <Link href={`/events/${event.id}`} className="font-bold text-purple">{labels.details}</Link>
         </div>
       </div>

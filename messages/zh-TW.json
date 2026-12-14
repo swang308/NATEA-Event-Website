@@ -52,6 +52,8 @@
       "tagline": "在多倫多，一起學習。"
     },
     "events": {
+      "emptyFiltered": "沒有符合這個篩選的活動",
+      "emptyFilteredDescription": "試試其他篩選，或選「全部」查看所有活動。",
       "eyebrow": "探索社群",
       "title": "即將到來的活動",
       "all": "全部",
@@ -61,6 +63,7 @@
       "empty": "目前沒有已發布的活動",
       "emptyDescription": "請稍後回來查看 NATEA 的下一場活動。",
       "card": {
+        "spotOne": "剩下 1 個名額",
         "online": "線上",
         "going": "{count} 人參加",
         "open": "尚有名額",
@@ -159,6 +162,8 @@
       }
     },
     "events": {
+      "emptyFiltered": "沒有符合這個篩選的活動",
+      "emptyFilteredDescription": "試試其他篩選，或選「全部」查看所有活動。",
       "title": "活動",
       "description": "瀏覽 NATEA 社群即將到來的活動。",
       "back": "返回首頁",
@@ -166,6 +171,7 @@
       "empty": "目前沒有已發布的活動",
       "emptyDescription": "請稍後回來查看 NATEA 的下一場活動。",
       "card": {
+        "spotOne": "剩下 1 個名額",
         "online": "線上",
         "going": "{count} 人參加",
         "open": "尚有名額",
@@ -181,6 +187,7 @@
       }
     },
     "myEvents": {
+      "online": "線上",
       "greeting": "嗨，{name}！歡迎回來，這裡是你的所有活動，期待很快見到你！",
       "tabToDo": "{count} 項待辦",
       "tabToReview": "{count} 項待處理",

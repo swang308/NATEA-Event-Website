@@ -33,7 +33,7 @@ export function MyEventsTabs({
 
   return (
     <div className="mt-10">
-      <div role="tablist" className="flex gap-1 overflow-x-auto border-b border-line">
+      <div role="tablist" className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none]">
         {tabs.map((tab) => (
           <button
             key={tab.id}

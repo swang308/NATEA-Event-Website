@@ -187,6 +187,7 @@
       }
     },
     "myEvents": {
+      "pastEvents": "Past events",
       "online": "Online",
       "greeting": "Hi {name}, welcome back! Here’s everything for your events, we would like to see you soon!",
       "tabToDo": "{count} to do",
@@ -558,6 +559,7 @@
     "empty": "No events are waiting for approval."
   },
   "EventDetail": {
+    "organizers": "Organizers",
     "freeOrganizerNote": "This is a free event — no payment needed.",
     "total": "Total: {amount}",
     "payByCardTitle": "Pay by card",

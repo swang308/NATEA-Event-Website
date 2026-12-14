@@ -3,6 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { EventForm } from "@/components/EventForm";
 import { createClient } from "@/lib/supabase/server";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { DeleteEventButton } from "@/components/DeleteEventButton";
 import { CancelEventButton } from "@/components/CancelEventButton";
 import { connection } from "next/server";
@@ -39,7 +40,7 @@ export default async function EditEventPage({ params }: Props) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/login`);
   const [{ data: event }, { data: profile }] = await Promise.all([
-    supabase.from("events").select("id, title, category, starts_at, ends_at, location, location_type, meeting_url, price_cad, capacity, etransfer_email, payment_deadline, description, agenda, status, image_url, organizer_id, included_text, what_to_bring")
+    createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!).from("events").select("id, title, category, starts_at, ends_at, location, location_type, meeting_url, price_cad, capacity, etransfer_email, payment_deadline, description, agenda, status, image_url, organizer_id, included_text, what_to_bring")
       .eq("id", id).maybeSingle(),
     supabase.from("profiles").select("role").eq("id", user.id).single(),
   ]);

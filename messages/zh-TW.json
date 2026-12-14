@@ -187,6 +187,7 @@
       }
     },
     "myEvents": {
+      "pastEvents": "過去的活動",
       "online": "線上",
       "greeting": "嗨，{name}！歡迎回來，這裡是你的所有活動，期待很快見到你！",
       "tabToDo": "{count} 項待辦",
@@ -558,6 +559,7 @@
     "empty": "目前沒有等待審核的活動。"
   },
   "EventDetail": {
+    "organizers": "主辦人",
     "freeOrganizerNote": "這是免費活動，不需要付款。",
     "total": "總計：{amount}",
     "payByCardTitle": "用信用卡付款",

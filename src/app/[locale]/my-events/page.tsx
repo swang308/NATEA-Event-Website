@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { Fragment } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -252,6 +253,10 @@ export default async function MyEventsPage({ params, searchParams }: Props) {
   const showPaymentsTab = createdEvents.some((event) => event.price_cad > 0);
   const showTabs = isHost;
   const goingList = (rsvps ?? []).filter((rsvp) => rsvp.payment_status !== "refunded");
+  // Upcoming events first (soonest on top), then past events (most recent on top) under a "Past events" heading.
+  const isPastRsvp = (rsvp: { events: unknown }) => eventStart(rsvp) <= now.getTime();
+  const goingOrdered = [...goingList.filter((rsvp) => !isPastRsvp(rsvp)), ...goingList.filter(isPastRsvp).reverse()];
+  const firstPastIndex = goingOrdered.findIndex(isPastRsvp);
   const goingToDo = goingList.filter((rsvp) => {
     const info = choiceInfo.get(rsvp.event_id);
     return Boolean(info && ["paid", "free"].includes(rsvp.payment_status) && !info.closed && info.status !== "done");
@@ -267,9 +272,9 @@ export default async function MyEventsPage({ params, searchParams }: Props) {
   const requestedTab = tab === "organizing" || tab === "payments" ? tab : "going";
   const initialTab = tabList.some((item) => item.id === requestedTab) ? requestedTab : "going";
   const goingPanel = (
-    <div className="grid gap-4">{(rsvps ?? []).filter((rsvp) => rsvp.payment_status !== "refunded").length ? (rsvps ?? []).filter((rsvp) => rsvp.payment_status !== "refunded").map((rsvp) => {
+    <div className="grid gap-4">{goingOrdered.length ? goingOrdered.map((rsvp, index) => {
         const eventInfo = Array.isArray(rsvp.events) ? rsvp.events[0] : rsvp.events; const isPaid = eventInfo?.price_cad > 0; const deadline = eventInfo?.payment_deadline ? new Date(eventInfo.payment_deadline) : null; const overdue = Boolean(deadline && deadline <= now && rsvp.payment_status === "unpaid");
-        return <article key={rsvp.event_id} className="rounded-2xl border border-line bg-card p-5"><Link href={`/events/${rsvp.event_id}`} className="block"><h3 className="font-bold text-purple underline-offset-4 hover:underline">{eventInfo?.title}</h3><p className="mt-1 text-sm text-muted">{eventInfo?.starts_at ? new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: TIME_ZONE, dateStyle: "medium", timeStyle: "short" }).format(new Date(eventInfo.starts_at)) : ""}{eventInfo?.location ? ` · ${eventInfo.location}` : ""}</p>{isPaid && <p className="mt-1 text-sm font-bold text-ink">${eventInfo.price_cad * (1 + ((rsvp as { plus_ones?: number | null }).plus_ones ?? 0))} CAD</p>}</Link><div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted"><span>{overdue ? t("paymentOverdue") : t(rsvp.payment_status)}</span>{rsvp.payment_status !== "cancel_requested" && (<><span>·</span><RsvpButton eventId={rsvp.event_id} isRsvped={true} paymentStatus={rsvp.payment_status as "free" | "unpaid" | "pending" | "paid" | "refunded" | "cancel_requested" | null} priceCents={(eventInfo?.price_cad ?? 0) * 100} initialPlusOnes={(rsvp as { plus_ones?: number | null }).plus_ones ?? 0} initialPlusOneName={(rsvp as { plus_one_name?: string | null }).plus_one_name ?? null} initialEtransferEmail={(profile as { etransfer_email?: string | null })?.etransfer_email ?? null} showStatus={false} inline labels={tEventDetail.raw("rsvp") as never} /></>)}</div>{((rsvp as { plus_ones?: number | null }).plus_ones ?? 0) > 0 && rsvp.payment_status !== "cancel_requested" && (
+        return <Fragment key={rsvp.event_id}>{index === firstPastIndex && <h3 className="display mt-6 text-xl font-extrabold text-muted">{t("pastEvents")}</h3>}<article className={`rounded-2xl border border-line bg-card p-5${isPastRsvp(rsvp) ? " opacity-80" : ""}`}><Link href={`/events/${rsvp.event_id}`} className="block"><h3 className="font-bold text-purple underline-offset-4 hover:underline">{eventInfo?.title}</h3><p className="mt-1 text-sm text-muted">{eventInfo?.starts_at ? new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: TIME_ZONE, dateStyle: "medium", timeStyle: "short" }).format(new Date(eventInfo.starts_at)) : ""}{eventInfo?.location ? ` · ${eventInfo.location}` : ""}</p>{isPaid && <p className="mt-1 text-sm font-bold text-ink">${eventInfo.price_cad * (1 + ((rsvp as { plus_ones?: number | null }).plus_ones ?? 0))} CAD</p>}</Link><div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-muted"><span>{overdue ? t("paymentOverdue") : t(rsvp.payment_status)}</span>{rsvp.payment_status !== "cancel_requested" && (<><span>·</span><RsvpButton eventId={rsvp.event_id} isRsvped={true} paymentStatus={rsvp.payment_status as "free" | "unpaid" | "pending" | "paid" | "refunded" | "cancel_requested" | null} priceCents={(eventInfo?.price_cad ?? 0) * 100} initialPlusOnes={(rsvp as { plus_ones?: number | null }).plus_ones ?? 0} initialPlusOneName={(rsvp as { plus_one_name?: string | null }).plus_one_name ?? null} initialEtransferEmail={(profile as { etransfer_email?: string | null })?.etransfer_email ?? null} showStatus={false} inline labels={tEventDetail.raw("rsvp") as never} /></>)}</div>{((rsvp as { plus_ones?: number | null }).plus_ones ?? 0) > 0 && rsvp.payment_status !== "cancel_requested" && (
           <GuestNameEditor
             eventId={rsvp.event_id}
             initialName={(rsvp as { plus_one_name?: string | null }).plus_one_name ?? null}
@@ -292,7 +297,7 @@ export default async function MyEventsPage({ params, searchParams }: Props) {
           <div className="mt-3"><PaymentButton eventId={rsvp.event_id} rsvpId={rsvp.id} action="mark-sent" label={t("markSent")} working={t("working")} error={t("paymentError")} success={t("paymentSentConfirmation")} confirmation={t("paymentConfirmation")} /></div>
         </div>}
 
-          {isPaid && rsvp.payment_status === "pending" && <p role="status" className="mt-4 rounded-xl bg-green-50 p-4 text-sm font-bold text-green-800">{t("paymentSentConfirmation")}</p>}</article>;
+          {isPaid && rsvp.payment_status === "pending" && <p role="status" className="mt-4 rounded-xl bg-green-50 p-4 text-sm font-bold text-green-800">{t("paymentSentConfirmation")}</p>}</article></Fragment>;
       }) : <p className="rounded-2xl border border-dashed border-line bg-card p-8 text-muted">{t("noRsvps")}</p>}</div>
   );
   const organizingPanel = (

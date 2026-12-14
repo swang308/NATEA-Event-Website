@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { DEFAULT_EVENT_LENGTH_MS, DEFAULT_PAYMENT_DEADLINE_BEFORE_MS, EVENT_MIN_CAPACITY, EVENT_TITLE_MAX } from "@/lib/rules";
 
 type Props = { params: Promise<{ id: string }> };
@@ -42,7 +43,7 @@ export async function PATCH(request: Request, { params }: Props) {
     return NextResponse.json({ error: "Please complete all event fields with valid values." }, { status: 400 });
   }
 
-  const { data: currentEvent } = await supabase.from("events").select("status, organizer_id, title").eq("id", id).maybeSingle();
+  const { data: currentEvent } = await createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!).from("events").select("status, organizer_id, title").eq("id", id).maybeSingle();
   const { data: cohost } = await supabase
     .from("event_cohosts")
     .select("id")
@@ -61,7 +62,10 @@ export async function PATCH(request: Request, { params }: Props) {
     : new Date(startsAt.getTime() + DEFAULT_EVENT_LENGTH_MS);
   if (endDate <= startsAt) return NextResponse.json({ error: "The end time must be after the start time." }, { status: 400 });
 
-  const { data, error } = await supabase.from("events").update({
+  // The checks above decide who may save (creator, accepted co-host or admin).
+  // The database rule only lets the creator update, so co-hosts' saves are written with the server key.
+  const admin = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const { data, error } = await admin.from("events").update({
     title,
     category: input.category,
     starts_at: startsAt.toISOString(),
@@ -83,7 +87,7 @@ export async function PATCH(request: Request, { params }: Props) {
 
   if (error || !data) return NextResponse.json({ error: error?.message || "Event not found." }, { status: 400 });
   if (status === "published" && currentEvent.status !== "published") {
-    await supabase.from("rsvps").upsert({
+    await admin.from("rsvps").upsert({
       event_id: id,
       user_id: currentEvent.organizer_id,
       payment_status: priceCad === 0 ? "free" : "paid",

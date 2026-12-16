@@ -12,6 +12,8 @@ import { RsvpButton } from "@/components/RsvpButton";
 import { MyEventsTabs } from "@/components/MyEventsTabs";
 import { RemindUnpaidButton, type RemindUnpaidLabels } from "@/components/RemindUnpaidButton";
 import { UnpaidList, type UnpaidListLabels } from "@/components/UnpaidList";
+import { PhotoUploader, type PhotoUploaderLabels } from "@/components/PhotoUploader";
+import { loadPhotos, PHOTO_LIMIT, photoUploadWindow } from "@/lib/photos";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { TIME_ZONE } from "@/lib/rules";
 
@@ -38,7 +40,7 @@ export default async function MyEventsPage({ params, searchParams }: Props) {
   const [profileResult, hostedEventsResult, rsvpsResult] = await Promise.all([
     supabase.from("profiles").select("display_name, email, role, etransfer_email").eq("id", user.id).single(),
     supabase.from("events").select("id, title, starts_at, location, location_type, status, price_cad, organizer_id").eq("organizer_id", user.id).order("starts_at", { ascending: true }),
-    supabase.from("rsvps").select("id, event_id, payment_status, plus_ones, plus_one_name, events(title, starts_at, location, price_cad, etransfer_email, payment_deadline)").eq("user_id", user.id).order("created_at", { ascending: false }),
+    supabase.from("rsvps").select("id, event_id, payment_status, plus_ones, plus_one_name, events(title, starts_at, ends_at, location, price_cad, etransfer_email, payment_deadline)").eq("user_id", user.id).order("created_at", { ascending: false }),
   ]);
   const profile = profileResult.data;
   const isAdmin = profile?.role === "admin";
@@ -296,6 +298,38 @@ export default async function MyEventsPage({ params, searchParams }: Props) {
   const isPastRsvp = (rsvp: { events: unknown }) => eventStart(rsvp) <= now.getTime();
   const goingOrdered = [...goingList.filter((rsvp) => !isPastRsvp(rsvp)), ...goingList.filter(isPastRsvp).reverse()];
   const firstPastIndex = goingOrdered.findIndex(isPastRsvp);
+
+  // Photos: after an event I attended ends, I can upload up to 10 photos here (for 30 days).
+  const photoWindows = new Map<string, ReturnType<typeof photoUploadWindow>>();
+  for (const rsvp of goingList) {
+    if (!["paid", "free"].includes(rsvp.payment_status)) continue;
+    const info = (Array.isArray(rsvp.events) ? rsvp.events[0] : rsvp.events) as { starts_at?: string; ends_at?: string | null } | null;
+    if (!info?.starts_at) continue;
+    const uploadWindow = photoUploadWindow({ starts_at: info.starts_at, ends_at: info.ends_at ?? null }, now);
+    if (!uploadWindow.notYet) photoWindows.set(rsvp.event_id, uploadWindow);
+  }
+  const myPhotos = photoWindows.size
+    ? await loadPhotos(admin, { eventIds: [...photoWindows.keys()], userId: user.id, statuses: ["pending", "approved", "hidden"] })
+    : [];
+  const photoDate = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: TIME_ZONE, dateStyle: "medium" });
+  const renderPhotos = (eventId: string) => {
+    const uploadWindow = photoWindows.get(eventId);
+    if (!uploadWindow) return null;
+    const mine = myPhotos.filter((photo) => photo.eventId === eventId);
+    if (!uploadWindow.open && mine.length === 0) return null;
+    return (
+      <div className="mt-4">
+        <PhotoUploader
+          eventId={eventId}
+          myPhotos={mine.map((photo) => ({ id: photo.id, url: photo.url, status: photo.status }))}
+          limit={PHOTO_LIMIT}
+          closesOn={photoDate.format(uploadWindow.closesAt)}
+          closed={!uploadWindow.open}
+          labels={t.raw("photoUploader") as PhotoUploaderLabels}
+        />
+      </div>
+    );
+  };
   const goingToDo = goingList.filter((rsvp) => {
     const info = choiceInfo.get(rsvp.event_id);
     return Boolean(info && ["paid", "free"].includes(rsvp.payment_status) && !info.closed && info.status !== "done");
@@ -328,7 +362,7 @@ export default async function MyEventsPage({ params, searchParams }: Props) {
               error: t("error"),
             }}
           />
-        )}{renderChoices(rsvp)}{isPastRsvp(rsvp) && ["paid", "free"].includes(rsvp.payment_status) && <Link href={`/events/${rsvp.event_id}#photos`} className="mt-4 inline-flex rounded-full border border-teal px-4 py-2 text-sm font-bold text-teal-d">{t("addPhotos")}</Link>}{isPaid && rsvp.payment_status === "unpaid" && <div className="mt-4 rounded-xl border border-line bg-white p-4">
+        )}{renderChoices(rsvp)}{renderPhotos(rsvp.event_id)}{isPaid && rsvp.payment_status === "unpaid" && <div className="mt-4 rounded-xl border border-line bg-white p-4">
           <p className="text-sm font-bold text-ink">{t("payByEtransferTitle")}</p>
           <p className="mt-2 text-sm leading-6 text-muted">{t("paymentInstructions", { amount: `$${eventInfo.price_cad * (1 + ((rsvp as { plus_ones?: number | null }).plus_ones ?? 0))} CAD`, email: eventInfo.etransfer_email || t("paymentEmailMissing") })}</p>
           {deadline && <p className="mt-2 text-xs font-bold text-muted">{t("paymentDeadline", { date: new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: TIME_ZONE, dateStyle: "medium", timeStyle: "short" }).format(deadline) })}</p>}

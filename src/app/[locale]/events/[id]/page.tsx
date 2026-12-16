@@ -8,9 +8,6 @@ import { PaymentButton } from "@/components/PaymentButton";
 import { CopyButton } from "@/components/CopyButton";
 import { connection } from "next/server";
 import { CohostManager, type CohostLabels } from "@/components/CohostManager";
-import { PhotoGrid } from "@/components/PhotoGrid";
-import { PhotoUploader, type PhotoUploaderLabels } from "@/components/PhotoUploader";
-import { loadPhotos, PHOTO_LIMIT, photoUploadWindow } from "@/lib/photos";
 import { getEventHosts } from "@/lib/cohosts";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { LINE_GROUP_URL, siteLink } from "@/lib/site";
@@ -48,18 +45,6 @@ export default async function EventDetailPage({ params }: Props) {
   const isCohost = Boolean(user && hosts.some((h) => h.role === "cohost" && h.userId === user.id));
   const canEdit = isOrganizer || isCohost;
 
-  // Photos: after the event ends, show the gallery photos, and let attendees upload their own (for 30 days).
-  const uploadWindow = photoUploadWindow(event);
-  const eventIsOver = !uploadWindow.notYet;
-  const attended = Boolean(currentRsvp && ["paid", "free"].includes(currentRsvp.payment_status));
-  const [galleryPhotos, myPhotos] = eventIsOver
-    ? await Promise.all([
-        loadPhotos(admin, { eventIds: [id], statuses: ["approved"] }),
-        user && attended ? loadPhotos(admin, { eventIds: [id], userId: user.id, statuses: ["pending", "approved", "hidden"] }) : Promise.resolve([]),
-      ])
-    : [[], []];
-  const showUploader = Boolean(user && attended && uploadWindow.open);
-  const photoDate = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: TIME_ZONE, dateStyle: "medium" });
 
   const date = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", {
     timeZone: TIME_ZONE,
@@ -240,28 +225,6 @@ export default async function EventDetailPage({ params }: Props) {
               </div>
             </section>
           </div>
-
-          {eventIsOver && (galleryPhotos.length > 0 || showUploader) && (
-            <section id="photos" className="border-t border-line p-8 md:p-12">
-              <h2 className="display text-2xl font-extrabold">{t("photos.title")}</h2>
-              {galleryPhotos.length > 0 ? (
-                <div className="mt-5"><PhotoGrid photos={galleryPhotos} byLabel={t("photos.by")} /></div>
-              ) : (
-                <p className="mt-2 text-sm text-muted">{t("photos.empty")}</p>
-              )}
-              {showUploader && (
-                <div className="mt-8">
-                  <PhotoUploader
-                    eventId={id}
-                    myPhotos={myPhotos.map((photo) => ({ id: photo.id, url: photo.url, status: photo.status }))}
-                    limit={PHOTO_LIMIT}
-                    closesOn={photoDate.format(uploadWindow.closesAt)}
-                    labels={t.raw("photos.uploader") as PhotoUploaderLabels}
-                  />
-                </div>
-              )}
-            </section>
-          )}
 
         </article>
       </div>

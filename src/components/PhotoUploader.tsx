@@ -11,6 +11,7 @@ export type PhotoUploaderLabels = {
   title: string; intro: string; remaining: string; choose: string; uploading: string; done: string;
   limitReached: string; tooMany: string; readError: string; error: string; closesOn: string;
   statusPending: string; statusApproved: string; statusHidden: string; statusUploading: string; delete: string; confirmDelete: string;
+  closedOn: string;
 };
 
 // Shrinks a photo in the browser (longest side 2000 px) and turns it into a JPEG, so uploads are fast.
@@ -30,7 +31,8 @@ async function shrinkPhoto(file: File): Promise<Blob> {
 }
 
 // For attendees after an event: upload up to 10 photos, see their status, and delete their own.
-export function PhotoUploader({ eventId, myPhotos, limit, closesOn, labels }: { eventId: string; myPhotos: MyPhoto[]; limit: number; closesOn: string; labels: PhotoUploaderLabels }) {
+// After uploads close (30 days after the event), people still see their photos and can delete them.
+export function PhotoUploader({ eventId, myPhotos, limit, closesOn, closed = false, labels }: { eventId: string; myPhotos: MyPhoto[]; limit: number; closesOn: string; closed?: boolean; labels: PhotoUploaderLabels }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -92,9 +94,9 @@ export function PhotoUploader({ eventId, myPhotos, limit, closesOn, labels }: { 
     <div className="rounded-2xl border border-line bg-bg2 p-5">
       <h3 className="display text-xl font-extrabold">{labels.title}</h3>
       <p className="mt-1 text-sm text-muted">{labels.intro}</p>
-      <p className="mt-1 text-xs text-muted">{labels.closesOn.replace("{date}", closesOn)}</p>
+      <p className="mt-1 text-xs text-muted">{(closed ? labels.closedOn : labels.closesOn).replace("{date}", closesOn)}</p>
 
-      {remaining > 0 ? (
+      {closed ? null : remaining > 0 ? (
         <div className="mt-4 space-y-3">
           <label className={`inline-flex cursor-pointer rounded-full px-5 py-2.5 text-sm font-bold text-white ${busy ? "bg-teal/50" : "bg-teal hover:bg-teal-d"}`}>
             {labels.choose}

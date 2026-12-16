@@ -1,4 +1,29 @@
 {
+  "Gallery": {
+    "eyebrow": "NATEA 精彩時刻",
+    "title": "相簿",
+    "description": "活動參加者分享的照片。",
+    "empty": "還沒有照片，下次活動後再來看看！",
+    "by": "攝影：{name}",
+    "admin": {
+      "title": "審核照片",
+      "description": "有 {count} 張照片等待審核。選擇哪些照片放進公開相簿。",
+      "viewGallery": "查看相簿",
+      "backToAdmin": "回到管理",
+      "empty": "還沒有人上傳照片。",
+      "review": {
+        "show": "放進相簿",
+        "hide": "隱藏",
+        "delete": "刪除",
+        "confirmDelete": "要永久刪除這張照片嗎？",
+        "by": "上傳者：{name}",
+        "error": "無法更新這張照片。",
+        "statusPending": "待審核",
+        "statusApproved": "已公開",
+        "statusHidden": "已隱藏"
+      }
+    }
+  },
   "Common": {
     "myEvents": "我的活動",
     "login": "登入",
@@ -30,6 +55,7 @@
   },
   "Home": {
     "nav": {
+      "gallery": "相簿",
       "events": "活動",
       "payment": "付款方式",
       "line": "Line 群組",
@@ -191,6 +217,7 @@
       }
     },
     "myEvents": {
+      "addPhotos": "照片：查看與上傳",
       "unpaidList": {
         "title": "尚未付款（{count}）",
         "hint": "這些人已報名但還沒寄出 e-Transfer。移除後會釋出他們（和同行者）的名額給候補名單，並寄 Email 通知他們。",
@@ -578,6 +605,7 @@
     }
   },
   "admin": {
+    "photosLink": "審核照片",
     "title": "活動審核",
     "description": "審核 NATEA 會員提交的活動。",
     "approve": "批准",
@@ -588,6 +616,32 @@
     "empty": "目前沒有等待審核的活動。"
   },
   "EventDetail": {
+    "photos": {
+      "title": "照片",
+      "by": "攝影：{name}",
+      "empty": "相簿裡還沒有照片。",
+      "uploader": {
+        "title": "分享你的照片",
+        "intro": "最多可上傳 10 張這場活動的照片。管理員會選擇哪些照片放進公開相簿。",
+        "remaining": "你還可以上傳 {count} 張（上限 {limit} 張）。",
+        "consent": "照片中的人都同意公開分享這些照片。",
+        "choose": "選擇照片",
+        "uploading": "上傳中 {done} / {total}…",
+        "done": "已上傳 {count} 張照片。管理員核准後就會出現在相簿。",
+        "limitReached": "你已上傳 {limit} 張，達到這場活動的上限。刪除一張後才能再上傳。",
+        "consentFirst": "請先勾選，確認照片中的人都同意分享。",
+        "tooMany": "你還可以上傳 {count} 張，請少選幾張。",
+        "readError": "無法讀取「{name}」，請選擇 JPG、PNG 或 WebP 照片。",
+        "error": "發生錯誤，請再試一次。",
+        "closesOn": "上傳截止：{date}",
+        "statusPending": "等待審核",
+        "statusApproved": "已放進相簿",
+        "statusHidden": "不公開",
+        "statusUploading": "上傳中…",
+        "delete": "刪除",
+        "confirmDelete": "要刪除這張照片嗎？"
+      }
+    },
     "organizers": "主辦人",
     "freeOrganizerNote": "這是免費活動，不需要付款。",
     "total": "總計：{amount}",

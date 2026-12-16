@@ -1,4 +1,29 @@
 {
+  "Gallery": {
+    "eyebrow": "NATEA moments",
+    "title": "Gallery",
+    "description": "Photos from our events, shared by the people who were there.",
+    "empty": "No photos yet. Come back after our next event!",
+    "by": "Photo by {name}",
+    "admin": {
+      "title": "Review photos",
+      "description": "{count} photo(s) waiting for review. Choose which photos appear in the public gallery.",
+      "viewGallery": "View gallery",
+      "backToAdmin": "Back to admin",
+      "empty": "No photos have been uploaded yet.",
+      "review": {
+        "show": "Show in gallery",
+        "hide": "Hide",
+        "delete": "Delete",
+        "confirmDelete": "Delete this photo for good?",
+        "by": "By {name}",
+        "error": "Could not update this photo.",
+        "statusPending": "Waiting",
+        "statusApproved": "In gallery",
+        "statusHidden": "Hidden"
+      }
+    }
+  },
   "Common": {
     "myEvents": "My Events",
     "login": "Log in",
@@ -30,6 +55,7 @@
   },
   "Home": {
     "nav": {
+      "gallery": "Gallery",
       "events": "Events",
       "payment": "How payment works",
       "line": "Line group",
@@ -191,6 +217,7 @@
       }
     },
     "myEvents": {
+      "addPhotos": "Photos: see and upload",
       "unpaidList": {
         "title": "Haven’t paid yet ({count})",
         "hint": "These people RSVP’d but haven’t sent their e-Transfer. Removing someone frees their spot (and their guest’s) for the waitlist and emails them.",
@@ -578,6 +605,7 @@
     }
   },
   "admin": {
+    "photosLink": "Review photos",
     "title": "Event approvals",
     "description": "Review events submitted by NATEA members.",
     "approve": "Approve",
@@ -588,6 +616,32 @@
     "empty": "No events are waiting for approval."
   },
   "EventDetail": {
+    "photos": {
+      "title": "Photos",
+      "by": "Photo by {name}",
+      "empty": "No photos in the gallery yet.",
+      "uploader": {
+        "title": "Share your photos",
+        "intro": "Upload up to 10 photos from this event. An admin chooses which photos appear in the public gallery.",
+        "remaining": "You can upload {count} more (up to {limit}).",
+        "consent": "The people in my photos are OK with them being shared publicly.",
+        "choose": "Choose photos",
+        "uploading": "Uploading {done} of {total}…",
+        "done": "{count} photo(s) uploaded. They’ll appear in the gallery once an admin approves them.",
+        "limitReached": "You’ve uploaded {limit} photos, the most for one event. Delete one to upload another.",
+        "consentFirst": "Please tick the box first to confirm the people in your photos are OK with it.",
+        "tooMany": "You can upload {count} more photos. Please choose fewer.",
+        "readError": "We couldn’t read “{name}”. Please choose a JPG, PNG or WebP photo.",
+        "error": "Something went wrong. Please try again.",
+        "closesOn": "Uploads close on {date}.",
+        "statusPending": "Waiting for review",
+        "statusApproved": "In the gallery",
+        "statusHidden": "Not shown",
+        "statusUploading": "Uploading…",
+        "delete": "Delete",
+        "confirmDelete": "Delete this photo?"
+      }
+    },
     "organizers": "Organizers",
     "freeOrganizerNote": "This is a free event — no payment needed.",
     "total": "Total: {amount}",

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 
 type Labels = {
+  gallery: string;
   menu: string;
   events: string;
   payment: string;
@@ -25,6 +26,7 @@ export function MobileMenu({ locale, labels, user, children }: { locale: string;
         <div className="absolute inset-x-0 top-16 border-b border-line bg-card px-5 py-4 shadow-lg">
           <nav className="flex flex-col gap-4 text-sm font-bold">
             <Link href="/events" onClick={() => setOpen(false)}>{labels.events}</Link>
+            <Link href="/gallery" onClick={() => setOpen(false)}>{labels.gallery}</Link>
             <Link href="/#payment" onClick={() => setOpen(false)}>{labels.payment}</Link>
             <Link href="/#line" onClick={() => setOpen(false)}>{labels.line}</Link>
             {user ? (

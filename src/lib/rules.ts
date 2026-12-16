@@ -33,3 +33,11 @@ export const CHOICES_EMAIL_WAIT_MS = 10 * MINUTE; // stops the form email being 
 
 // Login: return links are only kept this long
 export const LOGIN_RETURN_COOKIE_SECONDS = 10 * 60;
+
+// Event photo gallery
+export const PHOTO_BUCKET = "event-photos";
+export const PHOTOS_PER_PERSON = 10; // per event
+export const PHOTO_UPLOAD_WINDOW_MS = 30 * 24 * HOUR; // uploads close 30 days after the event ends
+export const PHOTO_MAX_BYTES = 8 * 1024 * 1024; // after shrinking in the browser
+export const PHOTO_MAX_SIDE = 2000; // pixels; bigger photos are shrunk before upload
+export const PHOTO_LINK_SECONDS = 60 * 60; // how long a photo link works

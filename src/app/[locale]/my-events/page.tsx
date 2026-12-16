@@ -328,7 +328,7 @@ export default async function MyEventsPage({ params, searchParams }: Props) {
               error: t("error"),
             }}
           />
-        )}{renderChoices(rsvp)}{isPaid && rsvp.payment_status === "unpaid" && <div className="mt-4 rounded-xl border border-line bg-white p-4">
+        )}{renderChoices(rsvp)}{isPastRsvp(rsvp) && ["paid", "free"].includes(rsvp.payment_status) && <Link href={`/events/${rsvp.event_id}#photos`} className="mt-4 inline-flex rounded-full border border-teal px-4 py-2 text-sm font-bold text-teal-d">{t("addPhotos")}</Link>}{isPaid && rsvp.payment_status === "unpaid" && <div className="mt-4 rounded-xl border border-line bg-white p-4">
           <p className="text-sm font-bold text-ink">{t("payByEtransferTitle")}</p>
           <p className="mt-2 text-sm leading-6 text-muted">{t("paymentInstructions", { amount: `$${eventInfo.price_cad * (1 + ((rsvp as { plus_ones?: number | null }).plus_ones ?? 0))} CAD`, email: eventInfo.etransfer_email || t("paymentEmailMissing") })}</p>
           {deadline && <p className="mt-2 text-xs font-bold text-muted">{t("paymentDeadline", { date: new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: TIME_ZONE, dateStyle: "medium", timeStyle: "short" }).format(deadline) })}</p>}

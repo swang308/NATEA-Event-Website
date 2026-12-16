@@ -25,12 +25,12 @@ export async function SiteHeader({ locale }: { locale: string }) {
     <header className="sticky top-0 z-40 border-b border-line bg-card/95 backdrop-blur">
       <div className="container flex h-16 items-center justify-between gap-4">
         <Link href="/" className="flex shrink-0 items-center gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
           <NateaLogo />
           <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
         </Link>
         <nav className="hidden items-center gap-6 text-sm font-bold lg:flex">
           <Link href="/events" className="text-ink hover:text-purple">{t("events")}</Link>
+          <Link href="/gallery" className="text-ink hover:text-purple">{t("gallery")}</Link>
           <Link href="/#payment" className="text-ink hover:text-purple">{t("payment")}</Link>
           <Link href="/#line" className="text-ink hover:text-purple">{t("line")}</Link>
         </nav>
@@ -53,7 +53,7 @@ export async function SiteHeader({ locale }: { locale: string }) {
               <Link href="/signup" className="hidden rounded-full bg-purple px-4 py-2 text-sm font-bold !text-white sm:block">{tCommon("signup")}</Link>
             </>
           )}
-          <MobileMenu locale={locale} labels={{ events: t("events"), payment: t("payment"), line: t("line"), myEvents: tCommon("myEvents"), profile: t("profile"), login: tCommon("login"), signup: tCommon("signup"), menu: tCommon("menu") }} user={Boolean(user)}>
+          <MobileMenu locale={locale} labels={{ events: t("events"), gallery: t("gallery"), payment: t("payment"), line: t("line"), myEvents: tCommon("myEvents"), profile: t("profile"), login: tCommon("login"), signup: tCommon("signup"), menu: tCommon("menu") }} user={Boolean(user)}>
             {user ? <LogoutButton label={t("logout")} workingLabel={t("logoutWorking")} errorLabel={t("logoutError")} /> : null}
           </MobileMenu>
         </div>

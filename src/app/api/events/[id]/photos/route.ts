@@ -19,12 +19,11 @@ export async function POST(request: Request, { params }: Props) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return fail("Please log in to upload photos.", 401);
 
-  const body = (await request.json().catch(() => null)) as { contentType?: unknown; size?: unknown; consent?: unknown } | null;
+  const body = (await request.json().catch(() => null)) as { contentType?: unknown; size?: unknown } | null;
   const contentType = typeof body?.contentType === "string" ? body.contentType : "";
   const size = typeof body?.size === "number" ? body.size : 0;
   if (!TYPES[contentType]) return fail("Please choose a JPG, PNG or WebP photo.");
   if (size <= 0 || size > PHOTO_MAX_BYTES) return fail("This photo is too big. Please choose a smaller one.");
-  if (body?.consent !== true) return fail("Please confirm the people in your photos are OK with them being shared.");
 
   const admin = getAdminClient();
   const { data: event } = await admin.from("events").select("id, status, starts_at, ends_at").eq("id", eventId).maybeSingle();
@@ -42,7 +41,7 @@ export async function POST(request: Request, { params }: Props) {
 
   const { data: photo, error } = await admin
     .from("event_photos")
-    .insert({ event_id: eventId, user_id: user.id, storage_path: path, status: "uploading", consent: true })
+    .insert({ event_id: eventId, user_id: user.id, storage_path: path, status: "uploading" })
     .select("id")
     .single();
   if (error || !photo) return fail(error?.message ?? "Could not start the upload.", 500);

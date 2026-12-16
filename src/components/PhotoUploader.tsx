@@ -8,8 +8,8 @@ import { PHOTO_BUCKET, PHOTO_MAX_SIDE } from "@/lib/rules";
 type MyPhoto = { id: string; url: string | null; status: "uploading" | "pending" | "approved" | "hidden" };
 
 export type PhotoUploaderLabels = {
-  title: string; intro: string; remaining: string; consent: string; choose: string; uploading: string; done: string;
-  limitReached: string; consentFirst: string; tooMany: string; readError: string; error: string; closesOn: string;
+  title: string; intro: string; remaining: string; choose: string; uploading: string; done: string;
+  limitReached: string; tooMany: string; readError: string; error: string; closesOn: string;
   statusPending: string; statusApproved: string; statusHidden: string; statusUploading: string; delete: string; confirmDelete: string;
 };
 
@@ -32,7 +32,6 @@ async function shrinkPhoto(file: File): Promise<Blob> {
 // For attendees after an event: upload up to 10 photos, see their status, and delete their own.
 export function PhotoUploader({ eventId, myPhotos, limit, closesOn, labels }: { eventId: string; myPhotos: MyPhoto[]; limit: number; closesOn: string; labels: PhotoUploaderLabels }) {
   const router = useRouter();
-  const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [isError, setIsError] = useState(false);
@@ -41,7 +40,6 @@ export function PhotoUploader({ eventId, myPhotos, limit, closesOn, labels }: { 
   async function upload(files: FileList | null) {
     if (!files?.length) return;
     setMessage("");
-    if (!consent) { setIsError(true); setMessage(labels.consentFirst); return; }
     const list = Array.from(files);
     if (list.length > remaining) { setIsError(true); setMessage(labels.tooMany.replace("{count}", String(remaining))); return; }
 
@@ -62,7 +60,7 @@ export function PhotoUploader({ eventId, myPhotos, limit, closesOn, labels }: { 
       const start = await fetch(`/api/events/${eventId}/photos`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contentType: "image/jpeg", size: blob.size, consent: true }),
+        body: JSON.stringify({ contentType: "image/jpeg", size: blob.size }),
       });
       const ticket = await start.json().catch(() => ({}));
       if (!start.ok) { setIsError(true); setMessage(ticket.error || labels.error); break; }
@@ -98,10 +96,6 @@ export function PhotoUploader({ eventId, myPhotos, limit, closesOn, labels }: { 
 
       {remaining > 0 ? (
         <div className="mt-4 space-y-3">
-          <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 h-4 w-4 accent-teal" />
-            <span>{labels.consent}</span>
-          </label>
           <label className={`inline-flex cursor-pointer rounded-full px-5 py-2.5 text-sm font-bold text-white ${busy ? "bg-teal/50" : "bg-teal hover:bg-teal-d"}`}>
             {labels.choose}
             <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" multiple disabled={busy} className="sr-only" onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />

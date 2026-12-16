@@ -45,7 +45,8 @@ export default async function GalleryPage({ params, searchParams }: Props) {
                 title: album.title,
                 subtitle: dateFormat.format(new Date(album.startsAt)),
                 href: `/gallery/${album.id}`,
-                photos: album.photos.map((photo) => ({
+                // The album cover comes first, so it is the big photo at the start of the mosaic.
+                photos: [...(album.cover ? [album.cover] : []), ...album.photos.filter((photo) => photo.id !== album.cover?.id)].map((photo) => ({
                   id: photo.id,
                   thumbUrl: photo.thumbUrl,
                   url: photo.url,
@@ -54,6 +55,7 @@ export default async function GalleryPage({ params, searchParams }: Props) {
                 })),
               }))}
               labels={t.raw("viewer") as PhotoViewerLabels}
+              mosaic
             />
           </div>
         ) : (

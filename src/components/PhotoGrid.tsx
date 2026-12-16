@@ -16,7 +16,9 @@ export type PhotoViewerLabels = { by: string; counter: string; close: string; pr
 
 // iPhone Photos style: a tight grid of small previews. Tapping one opens it full screen on the same page,
 // where you swipe (or use the arrow keys) to see the next or previous photo. Esc or ✕ closes it.
-export function PhotoGrid({ groups, labels }: { groups: GalleryGroup[]; labels: PhotoViewerLabels }) {
+// mosaic: like the iPhone "Days" view, some photos are big (the first photo, then every 7th, alternating left and right).
+// Used for "All photos". Events with fewer than 5 photos stay as an even grid, so there are no empty holes.
+export function PhotoGrid({ groups, labels, mosaic = false }: { groups: GalleryGroup[]; labels: PhotoViewerLabels; mosaic?: boolean }) {
   const visibleGroups = groups.map((group) => ({ ...group, photos: group.photos.filter((photo) => photo.url) }));
   const all = visibleGroups.flatMap((group) => group.photos);
   const [index, setIndex] = useState<number | null>(null);
@@ -94,6 +96,7 @@ export function PhotoGrid({ groups, labels }: { groups: GalleryGroup[]; labels: 
       {visibleGroups.map((group, groupIndex) => {
         const start = groupStarts[groupIndex];
         if (group.photos.length === 0) return null;
+        const useMosaic = mosaic && group.photos.length >= 5;
         return (
           <section key={group.key}>
             {group.title && (
@@ -104,9 +107,12 @@ export function PhotoGrid({ groups, labels }: { groups: GalleryGroup[]; labels: 
                 {group.subtitle && <p className="text-sm text-muted">{group.subtitle}</p>}
               </div>
             )}
-            <ul className="grid grid-cols-3 gap-0.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
-              {group.photos.map((photo, i) => (
-                <li key={photo.id}>
+            <ul className={useMosaic ? "grid grid-flow-dense grid-cols-3 gap-0.5 sm:grid-cols-4 lg:grid-cols-6" : "grid grid-cols-3 gap-0.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6"}>
+              {group.photos.map((photo, i) => {
+                const big = useMosaic && i % 7 === 0;
+                const onRight = big && Math.floor(i / 7) % 2 === 1;
+                return (
+                <li key={photo.id} className={big ? (onRight ? "col-span-2 row-span-2 col-start-2 sm:col-start-3 lg:col-start-5" : "col-span-2 row-span-2") : undefined}>
                   <button
                     type="button"
                     onClick={() => setIndex(start + i)}
@@ -115,14 +121,15 @@ export function PhotoGrid({ groups, labels }: { groups: GalleryGroup[]; labels: 
                   >
                     {/* eslint-disable-next-line @next/next/no-img-element -- short-lived private storage links */}
                     <img
-                      src={(photo.thumbUrl || photo.url)!}
+                      src={(big ? photo.url : photo.thumbUrl || photo.url)!}
                       alt={labels.by.replace("{name}", photo.byName)}
                       loading="lazy"
                       className="h-full w-full object-cover transition group-hover:opacity-90"
                     />
                   </button>
                 </li>
-              ))}
+                );
+              })}
             </ul>
           </section>
         );

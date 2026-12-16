@@ -191,6 +191,18 @@
       }
     },
     "myEvents": {
+      "unpaidList": {
+        "title": "Haven’t paid yet ({count})",
+        "hint": "These people RSVP’d but haven’t sent their e-Transfer. Removing someone frees their spot (and their guest’s) for the waitlist and emails them.",
+        "overdue": "Deadline passed",
+        "rsvpOn": "RSVP’d {date}",
+        "remove": "Remove",
+        "removing": "Removing…",
+        "confirmRemove": "Remove {name} from this event? Their spot will be released and they’ll get an email. This can’t be undone, but they can RSVP again if there are spots.",
+        "removed": "{name} was removed.",
+        "promoted": "{count} people moved up from the waitlist.",
+        "error": "Could not remove this person."
+      },
       "remindUnpaid": {
         "title": "{count} people haven’t paid yet",
         "hint": "Email everyone who RSVP’d but hasn’t paid. People who clicked “I’ve sent it” are not included, because they are waiting for the organizer to confirm.",

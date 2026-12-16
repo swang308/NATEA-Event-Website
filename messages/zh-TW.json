@@ -191,6 +191,18 @@
       }
     },
     "myEvents": {
+      "unpaidList": {
+        "title": "尚未付款（{count}）",
+        "hint": "這些人已報名但還沒寄出 e-Transfer。移除後會釋出他們（和同行者）的名額給候補名單，並寄 Email 通知他們。",
+        "overdue": "已過付款期限",
+        "rsvpOn": "{date} 報名",
+        "remove": "移除",
+        "removing": "移除中…",
+        "confirmRemove": "要將 {name} 從這個活動移除嗎？名額會被釋出，對方會收到 Email。此動作無法復原，但若還有名額，對方可以重新報名。",
+        "removed": "已移除 {name}。",
+        "promoted": "已有 {count} 位候補遞補。",
+        "error": "無法移除這位參加者。"
+      },
       "remindUnpaid": {
         "title": "還有 {count} 人尚未付款",
         "hint": "寄 Email 提醒已報名但尚未付款的人。已點「我已寄出」的人不會收到，因為他們正在等主辦人確認。",

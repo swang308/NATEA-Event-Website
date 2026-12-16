@@ -327,6 +327,34 @@ ${EMAIL_BOTTOM}`;
   await sendBrevoEmail(`${isReminder ? "Reminder: " : ""}Please choose your picks for ${eventTitle}`, [{ email: toEmail, name: toName }], html);
 }
 
+// Sent when an organizer removes someone who RSVP'd but did not pay.
+export async function sendRsvpRemovedEmail({
+  toEmail,
+  toName,
+  eventTitle,
+  eventDate,
+  eventUrl,
+}: {
+  toEmail: string;
+  toName: string;
+  eventTitle: string;
+  eventDate: string;
+  eventUrl: string;
+}) {
+  const html = `${EMAIL_TOP}
+  <div style="padding: 32px 24px;">
+    <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">Your spot was released: ${escapeHtml(eventTitle)}</h2>
+    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, we didn't receive your payment for <strong>${escapeHtml(eventTitle)}</strong> (${escapeHtml(eventDate)}), so the organizer released your spot for someone else.</p>
+    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">If you think this is a mistake, or you already paid, please contact the organizer. If there are still spots, you can RSVP again on the event page.</p>
+    <p style="margin: 28px 0; text-align: center;">
+      <a href="${escapeHtml(eventUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">View event</a>
+    </p>
+  </div>
+${EMAIL_BOTTOM}`;
+
+  await sendBrevoEmail(`Your spot was released: ${eventTitle}`, [{ email: toEmail, name: toName }], html);
+}
+
 export async function sendWaitlistPromotedEmail({
   toEmail,
   toName,

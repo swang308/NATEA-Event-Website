@@ -6,7 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 import { getEventChoices } from "@/lib/choices";
 import { ChoicesForm } from "@/components/ChoicesForm";
 import { TIME_ZONE } from "@/lib/rules";
-import { NateaLogo } from "@/components/NateaLogo";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -16,10 +15,6 @@ function Card({ children }: { children: React.ReactNode }) {
   return (
     <main className="min-h-screen bg-bg2 px-4 py-10 sm:px-6">
       <section className="mx-auto w-full max-w-2xl rounded-2xl border border-line bg-card p-8 md:p-12">
-        <Link href="/" className="flex items-center gap-3">
-          <NateaLogo />
-          <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
-        </Link>
         {children}
       </section>
     </main>
@@ -37,7 +32,7 @@ export default async function EventChoicesPage({ params }: Props) {
 
   const message = (text: string, linkHref: "/login" | "/my-events", linkLabel: string) => (
     <Card>
-      <p className="mt-8 text-muted">{text}</p>
+      <p className="text-muted">{text}</p>
       <Link href={linkHref === "/login" ? { pathname: "/login", query: { next: `/${locale}/events/${id}/choices` } } : linkHref} className="mt-6 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{linkLabel}</Link>
     </Card>
   );
@@ -98,7 +93,7 @@ export default async function EventChoicesPage({ params }: Props) {
 
   return (
     <Card>
-      <h1 className="display mt-8 text-3xl font-extrabold">{t("title", { event: event.title })}</h1>
+      <h1 className="display text-3xl font-extrabold">{t("title", { event: event.title })}</h1>
       <p className="mt-3 text-muted">{intro}</p>
       <ChoicesForm
         eventId={id}

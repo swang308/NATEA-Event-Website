@@ -5,7 +5,6 @@ import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileForm, ProfileFormLabels } from "@/components/ProfileForm";
 import { routing } from "@/i18n/routing";
-import { NateaLogo } from "@/components/NateaLogo";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -31,10 +30,6 @@ export default async function ProfilePage({ params }: Props) {
     <main className="min-h-screen bg-bg2 py-10">
       <section className="mx-auto w-full max-w-2xl rounded-2xl border border-line bg-card p-8 shadow-sm md:p-12">
         <div className="flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-3">
-            <NateaLogo />
-            <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
-          </Link>
           <Link href="/my-events" className="font-bold text-purple">{t("back")}</Link>
         </div>
         <h1 className="display mt-10 text-4xl font-extrabold">{t("title")}</h1>

@@ -8,7 +8,6 @@ import { DeleteEventButton } from "@/components/DeleteEventButton";
 import { CancelEventButton } from "@/components/CancelEventButton";
 import { connection } from "next/server";
 import { TIME_ZONE, DEFAULT_EVENT_LENGTH_MS } from "@/lib/rules";
-import { NateaLogo } from "@/components/NateaLogo";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -46,11 +45,7 @@ export default async function EditEventPage({ params }: Props) {
     supabase.from("profiles").select("role").eq("id", user.id).single(),
   ]);
   if (!event) {
-    return <main className="grid min-h-screen place-items-center bg-bg2 px-5"><section className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 text-center shadow-sm"><Link href="/" className="flex items-center justify-center gap-3">
-      <NateaLogo />
-      <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
-    </Link>
-      <h1 className="display mt-8 text-3xl font-extrabold">{t("notOrganizer")}</h1><p className="mt-4 text-muted">{t("notOrganizerDescription")}</p><Link href="/my-events" className="mt-8 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{t("backToMyEvents")}</Link></section></main>;
+    return <main className="grid min-h-screen place-items-center bg-bg2 px-5"><section className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 text-center shadow-sm"><h1 className="display text-3xl font-extrabold">{t("notOrganizer")}</h1><p className="mt-4 text-muted">{t("notOrganizerDescription")}</p><Link href="/my-events" className="mt-8 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{t("backToMyEvents")}</Link></section></main>;
   }
   const isAdmin = profile?.role === "admin";
   const { data: cohost } = await supabase
@@ -62,11 +57,7 @@ export default async function EditEventPage({ params }: Props) {
     .maybeSingle();
   const canEdit = event.organizer_id === user.id || isAdmin || Boolean(cohost);
   if (!canEdit) {
-    return <main className="grid min-h-screen place-items-center bg-bg2 px-5"><section className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 text-center shadow-sm"><Link href="/" className="flex items-center justify-center gap-3">
-      <NateaLogo />
-      <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
-    </Link>
-      <h1 className="display mt-8 text-3xl font-extrabold">{t("notOrganizer")}</h1><p className="mt-4 text-muted">{t("notOrganizerDescription")}</p><Link href="/my-events" className="mt-8 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{t("backToMyEvents")}</Link></section></main>;
+    return <main className="grid min-h-screen place-items-center bg-bg2 px-5"><section className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 text-center shadow-sm"><h1 className="display text-3xl font-extrabold">{t("notOrganizer")}</h1><p className="mt-4 text-muted">{t("notOrganizerDescription")}</p><Link href="/my-events" className="mt-8 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{t("backToMyEvents")}</Link></section></main>;
   }
 
   const startsAt = toTorontoInput(event.starts_at);
@@ -74,11 +65,7 @@ export default async function EditEventPage({ params }: Props) {
     ? toTorontoInput(event.ends_at)
     : toTorontoInput(new Date(new Date(event.starts_at).getTime() + DEFAULT_EVENT_LENGTH_MS));
   const localDeadline = event.payment_deadline ? toTorontoInput(event.payment_deadline) : null;
-  return <main className="min-h-screen bg-bg2 px-4 py-10 sm:px-6"><section className="mx-auto w-full max-w-2xl rounded-2xl border border-line bg-card p-8 md:p-12"><Link href="/" className="flex items-center gap-3">
-    <NateaLogo />
-    <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
-  </Link>
-    <h1 className="display mt-8 text-4xl font-extrabold">{t("title")}</h1><p className="mt-4 text-muted">{t("description")}</p><EventForm eventId={id} initial={{
+  return <main className="min-h-screen bg-bg2 px-4 py-10 sm:px-6"><section className="mx-auto w-full max-w-2xl rounded-2xl border border-line bg-card p-8 md:p-12"><h1 className="display text-4xl font-extrabold">{t("title")}</h1><p className="mt-4 text-muted">{t("description")}</p><EventForm eventId={id} initial={{
       title: event.title, category: event.category, startsAt, endsAt, location: event.location,
       locationType: event.location_type ?? "in_person", meetingUrl: event.meeting_url ?? null, priceCad: event.price_cad, capacity: event.capacity, etransferEmail: event.etransfer_email, paymentDeadline: localDeadline, description: event.description, includedText: event.included_text ?? null, whatToBring: event.what_to_bring ?? null, agenda: event.agenda, status: event.status, imageUrl: event.image_url
     }} labels={t.raw("form") as never} canPublish={isAdmin} /><div className="mt-10 rounded-2xl border border-line bg-bg2 p-5">

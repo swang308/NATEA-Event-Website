@@ -7,7 +7,6 @@ import { canEditEvent } from "@/lib/cohosts";
 import { getEventChoices } from "@/lib/choices";
 import { ChoicesManager, type ChoicesManagerLabels } from "@/components/ChoicesManager";
 import { TIME_ZONE } from "@/lib/rules";
-import { NateaLogo } from "@/components/NateaLogo";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -32,10 +31,6 @@ function Card({ children }: { children: React.ReactNode }) {
   return (
     <main className="min-h-screen bg-bg2 px-4 py-10 sm:px-6">
       <section className="mx-auto w-full max-w-2xl rounded-2xl border border-line bg-card p-6 md:p-10">
-        <Link href="/" className="flex items-center gap-3">
-          <NateaLogo />
-          <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
-        </Link>
         {children}
       </section>
     </main>
@@ -53,7 +48,7 @@ export default async function ChoicesSetupPage({ params }: Props) {
 
   const message = (text: string, href: "/login" | "/my-events", label: string) => (
     <Card>
-      <p className="mt-8 text-muted">{text}</p>
+      <p className="text-muted">{text}</p>
       <Link href={href === "/login" ? { pathname: "/login", query: { next: `/${locale}/events/${id}/choices/setup` } } : { pathname: "/my-events", query: { tab: "organizing" } }} className="mt-6 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{label}</Link>
     </Card>
   );
@@ -73,7 +68,7 @@ export default async function ChoicesSetupPage({ params }: Props) {
 
   return (
     <Card>
-      <h1 className="display mt-8 text-3xl font-extrabold">{t("page.title", { event: event.title })}</h1>
+      <h1 className="display text-3xl font-extrabold">{t("page.title", { event: event.title })}</h1>
       <div className="mt-4 flex flex-wrap gap-3 text-sm font-bold">
         <Link href={`/events/${id}/choices/results`} className="rounded-full border border-line bg-white px-4 py-2 text-purple">{t("page.viewResults")}</Link>
         <Link href={`/events/${id}/edit`} className="rounded-full border border-line bg-white px-4 py-2 text-purple">{t("page.backToEvent")}</Link>

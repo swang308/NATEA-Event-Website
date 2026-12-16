@@ -4,7 +4,6 @@ import { createClient } from "@/lib/supabase/server";
 import { EventForm } from "@/components/EventForm";
 import { routing } from "@/i18n/routing";
 import { connection } from "next/server";
-import { NateaLogo } from "@/components/NateaLogo";
 
 export const instant = false;
 
@@ -24,21 +23,13 @@ export default async function NewEventPage({ params }: Props) {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    return <main className="grid min-h-screen place-items-center bg-bg2 px-5"><section className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 text-center shadow-sm"><Link href="/" className="flex items-center gap-3">
-      <NateaLogo />
-      <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
-    </Link>
-      <h1 className="display mt-8 text-4xl font-extrabold">{t("title")}</h1><p className="mt-4 leading-7 text-muted">{t("loginRequired")}</p><Link href={{ pathname: "/login", query: { next: `/${locale}/events/new` } }} className="mt-8 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{t("login")}</Link></section></main>;
+    return <main className="grid min-h-screen place-items-center bg-bg2 px-5"><section className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 text-center shadow-sm"><h1 className="display text-4xl font-extrabold">{t("title")}</h1><p className="mt-4 leading-7 text-muted">{t("loginRequired")}</p><Link href={{ pathname: "/login", query: { next: `/${locale}/events/new` } }} className="mt-8 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{t("login")}</Link></section></main>;
   }
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).single();
   return (
     <main className="min-h-screen bg-bg2 px-4 py-10 sm:px-6"><section className="mx-auto w-full max-w-2xl rounded-2xl border border-line bg-card p-8 shadow-sm md:p-12">
-      <Link href="/" className="flex items-center gap-3">
-        <NateaLogo />
-        <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
-      </Link>
-      <h1 className="display mt-8 text-4xl font-extrabold">{t("title")}</h1><p className="mt-4 leading-7 text-muted">{t("description")}</p><EventForm labels={t.raw("form") as never} canPublish={profile?.role === "admin"} /><Link href="/" className="mt-6 inline-flex font-bold text-purple">{t("back")}</Link>
+      <h1 className="display text-4xl font-extrabold">{t("title")}</h1><p className="mt-4 leading-7 text-muted">{t("description")}</p><EventForm labels={t.raw("form") as never} canPublish={profile?.role === "admin"} /><Link href="/" className="mt-6 inline-flex font-bold text-purple">{t("back")}</Link>
     </section></main>
   );
 }

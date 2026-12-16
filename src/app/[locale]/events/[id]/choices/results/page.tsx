@@ -7,7 +7,6 @@ import { canEditEvent } from "@/lib/cohosts";
 import { getChoiceResults } from "@/lib/choiceResults";
 import { SendChoicesEmailButton, type SendChoicesLabels } from "@/components/SendChoicesEmailButton";
 import { TIME_ZONE } from "@/lib/rules";
-import { NateaLogo } from "@/components/NateaLogo";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -17,10 +16,6 @@ function Card({ children }: { children: React.ReactNode }) {
   return (
     <main className="min-h-screen bg-bg2 px-4 py-10 sm:px-6">
       <section className="mx-auto w-full max-w-4xl rounded-2xl border border-line bg-card p-6 md:p-10">
-        <Link href="/" className="flex items-center gap-3">
-          <NateaLogo />
-          <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
-        </Link>
         {children}
       </section>
     </main>
@@ -39,7 +34,7 @@ export default async function ChoicesResultsPage({ params }: Props) {
 
   const message = (text: string, href: "/login" | "/my-events", label: string) => (
     <Card>
-      <p className="mt-8 text-muted">{text}</p>
+      <p className="text-muted">{text}</p>
       <Link href={href === "/login" ? { pathname: "/login", query: { next: `/${locale}/events/${id}/choices/results` } } : { pathname: "/my-events", query: { tab: "organizing" } }} className="mt-6 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{label}</Link>
     </Card>
   );
@@ -63,7 +58,7 @@ export default async function ChoicesResultsPage({ params }: Props) {
 
   return (
     <Card>
-      <div className="mt-8 flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="display text-3xl font-extrabold">{t("title", { event: results.eventTitle })}</h1>
           <p className="mt-2 text-sm text-muted">

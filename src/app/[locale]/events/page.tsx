@@ -3,7 +3,6 @@ import { Link } from "@/i18n/navigation";
 import { EventCard, EventCardLabels } from "@/components/EventCard";
 import { getPublishedEvents } from "@/lib/events";
 import { routing } from "@/i18n/routing";
-import { NateaLogo } from "@/components/NateaLogo";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -34,12 +33,7 @@ export default async function EventsPage({ params, searchParams }: Props) {
   return (
     <main className="min-h-screen bg-bg2 py-10">
       <div className="container">
-        <Link href="/" className="flex items-center gap-3">
-          <NateaLogo />
-          <span className="display text-xl font-extrabold tracking-tight">NATEA</span>
-        </Link>
-
-        <div className="mt-12 flex flex-wrap items-end justify-between gap-5">
+        <div className="flex flex-wrap items-end justify-between gap-5">
           <div><p className="mb-3 text-sm font-bold uppercase tracking-[.18em] text-teal-d">{t("eyebrow")}</p><h1 className="display text-4xl font-extrabold">{t("title")}</h1></div>
           <div className="flex gap-2 rounded-full bg-white p-1 text-sm font-bold shadow-sm">
             {([

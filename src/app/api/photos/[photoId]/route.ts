@@ -20,11 +20,11 @@ export async function DELETE(_request: Request, { params }: Props) {
   const { user, isAdmin, admin } = await whoIsAsking();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
-  const { data: photo } = await admin.from("event_photos").select("id, user_id, storage_path").eq("id", photoId).maybeSingle();
+  const { data: photo } = await admin.from("event_photos").select("id, user_id, storage_path, thumb_path").eq("id", photoId).maybeSingle();
   if (!photo) return NextResponse.json({ error: "Photo not found" }, { status: 404 });
   if (photo.user_id !== user.id && !isAdmin) return NextResponse.json({ error: "You can only delete your own photos." }, { status: 403 });
 
-  await admin.storage.from(PHOTO_BUCKET).remove([photo.storage_path]);
+  await admin.storage.from(PHOTO_BUCKET).remove(photo.thumb_path ? [photo.storage_path, photo.thumb_path] : [photo.storage_path]);
   const { error } = await admin.from("event_photos").delete().eq("id", photoId);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   return NextResponse.json({ ok: true });

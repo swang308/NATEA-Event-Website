@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { PHOTO_BUCKET, PHOTO_MAX_SIDE } from "@/lib/rules";
+import { PHOTO_BUCKET, PHOTO_MAX_SIDE, PHOTO_THUMB_SIDE } from "@/lib/rules";
 
-type MyPhoto = { id: string; url: string | null; status: "uploading" | "pending" | "approved" | "hidden" };
+type MyPhoto = { id: string; url: string | null; thumbUrl?: string | null; status: "uploading" | "pending" | "approved" | "hidden" };
 
 export type PhotoUploaderLabels = {
   title: string; intro: string; remaining: string; choose: string; uploading: string; done: string;
@@ -14,20 +14,29 @@ export type PhotoUploaderLabels = {
   closedOn: string;
 };
 
-// Shrinks a photo in the browser (longest side 2000 px) and turns it into a JPEG, so uploads are fast.
-async function shrinkPhoto(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, PHOTO_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+// Draws the photo at a smaller size and turns it into a JPEG.
+async function resize(bitmap: ImageBitmap, maxSide: number, quality: number): Promise<Blob> {
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);
   const context = canvas.getContext("2d");
   if (!context) throw new Error("no canvas");
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
   if (!blob) throw new Error("no blob");
   return blob;
+}
+
+// Makes two copies in the browser, so uploads are fast: the photo (longest side 2000 px)
+// and a small preview (480 px) that the gallery grid uses.
+async function makeVersions(file: File): Promise<{ full: Blob; thumb: Blob }> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    return { full: await resize(bitmap, PHOTO_MAX_SIDE, 0.85), thumb: await resize(bitmap, PHOTO_THUMB_SIDE, 0.8) };
+  } finally {
+    bitmap.close();
+  }
 }
 
 // For attendees after an event: upload up to 10 photos, see their status, and delete their own.
@@ -51,9 +60,9 @@ export function PhotoUploader({ eventId, myPhotos, limit, closesOn, closed = fal
     for (let i = 0; i < list.length; i += 1) {
       setIsError(false);
       setMessage(labels.uploading.replace("{done}", String(i + 1)).replace("{total}", String(list.length)));
-      let blob: Blob;
+      let versions: { full: Blob; thumb: Blob };
       try {
-        blob = await shrinkPhoto(list[i]);
+        versions = await makeVersions(list[i]);
       } catch {
         setIsError(true);
         setMessage(labels.readError.replace("{name}", list[i].name));
@@ -62,12 +71,16 @@ export function PhotoUploader({ eventId, myPhotos, limit, closesOn, closed = fal
       const start = await fetch(`/api/events/${eventId}/photos`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ contentType: "image/jpeg", size: blob.size }),
+        body: JSON.stringify({ contentType: "image/jpeg", size: versions.full.size }),
       });
       const ticket = await start.json().catch(() => ({}));
       if (!start.ok) { setIsError(true); setMessage(ticket.error || labels.error); break; }
-      const { error } = await supabase.storage.from(PHOTO_BUCKET).uploadToSignedUrl(ticket.path, ticket.token, blob, { contentType: "image/jpeg" });
+      const { error } = await supabase.storage.from(PHOTO_BUCKET).uploadToSignedUrl(ticket.path, ticket.token, versions.full, { contentType: "image/jpeg" });
       if (error) { setIsError(true); setMessage(labels.error); break; }
+      // The small preview is a bonus: if it fails, the gallery simply uses the full photo.
+      if (ticket.thumbPath && ticket.thumbToken) {
+        await supabase.storage.from(PHOTO_BUCKET).uploadToSignedUrl(ticket.thumbPath, ticket.thumbToken, versions.thumb, { contentType: "image/jpeg" });
+      }
       const finish = await fetch(`/api/photos/${ticket.photoId}/complete`, { method: "POST" });
       if (!finish.ok) { setIsError(true); setMessage(labels.error); break; }
       uploaded += 1;
@@ -113,9 +126,9 @@ export function PhotoUploader({ eventId, myPhotos, limit, closesOn, closed = fal
         <ul className="mt-5 grid grid-cols-3 gap-3 sm:grid-cols-5">
           {myPhotos.map((photo) => (
             <li key={photo.id} className="overflow-hidden rounded-xl border border-line bg-white">
-              {photo.url ? (
+              {photo.thumbUrl || photo.url ? (
                 // eslint-disable-next-line @next/next/no-img-element -- short-lived private storage links
-                <img src={photo.url} alt="" className="aspect-square w-full object-cover" />
+                <img src={(photo.thumbUrl || photo.url)!} alt="" loading="lazy" className="aspect-square w-full object-cover" />
               ) : (
                 <div className="aspect-square w-full bg-line" />
               )}

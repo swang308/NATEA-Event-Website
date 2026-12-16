@@ -321,7 +321,7 @@ export default async function MyEventsPage({ params, searchParams }: Props) {
       <div className="mt-4">
         <PhotoUploader
           eventId={eventId}
-          myPhotos={mine.map((photo) => ({ id: photo.id, url: photo.url, status: photo.status }))}
+          myPhotos={mine.map((photo) => ({ id: photo.id, url: photo.url, thumbUrl: photo.thumbUrl, status: photo.status }))}
           limit={PHOTO_LIMIT}
           closesOn={photoDate.format(uploadWindow.closesAt)}
           closed={!uploadWindow.open}

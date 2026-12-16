@@ -1,10 +1,23 @@
 {
   "Gallery": {
+    "tabAlbums": "相簿",
+    "tabAll": "所有照片",
+    "photoCount": "{count} 張照片",
+    "albumEmpty": "這個相簿還沒有照片。",
+    "eventPage": "活動頁面",
+    "viewer": {
+      "by": "攝影：{name}",
+      "counter": "{current} / {total}",
+      "close": "關閉",
+      "previous": "上一張",
+      "next": "下一張",
+      "download": "下載",
+      "open": "開啟照片"
+    },
     "eyebrow": "NATEA 精彩時刻",
     "title": "相簿",
     "description": "活動參加者分享的照片。",
     "empty": "還沒有照片，下次活動後再來看看！",
-    "by": "攝影：{name}",
     "admin": {
       "title": "審核照片",
       "description": "有 {count} 張照片等待審核。選擇哪些照片放進公開相簿。",
@@ -12,6 +25,8 @@
       "backToAdmin": "回到管理",
       "empty": "還沒有人上傳照片。",
       "review": {
+        "setCover": "設為封面",
+        "cover": "封面",
         "show": "放進相簿",
         "hide": "隱藏",
         "delete": "刪除",

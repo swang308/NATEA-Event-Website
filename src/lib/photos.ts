@@ -2,7 +2,17 @@ import { createClient as createSupabaseClient, type SupabaseClient } from "@supa
 import { DEFAULT_EVENT_LENGTH_MS, PHOTO_BUCKET, PHOTO_LINK_SECONDS, PHOTO_UPLOAD_WINDOW_MS, PHOTOS_PER_PERSON } from "@/lib/rules";
 
 export type PhotoStatus = "uploading" | "pending" | "approved" | "hidden";
-export type PhotoItem = { id: string; eventId: string; userId: string; url: string | null; status: PhotoStatus; byName: string; createdAt: string };
+export type PhotoItem = {
+  id: string;
+  eventId: string;
+  userId: string;
+  // Full-size photo (for the viewer) and the small preview (for grids; falls back to the full photo).
+  url: string | null;
+  thumbUrl: string | null;
+  status: PhotoStatus;
+  byName: string;
+  createdAt: string;
+};
 
 export function getAdminClient(): SupabaseClient {
   return createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
@@ -35,14 +45,14 @@ export async function countMyPhotos(admin: SupabaseClient, eventId: string, user
 
 export const PHOTO_LIMIT = PHOTOS_PER_PERSON;
 
-// Loads photos with short-lived links and the uploader's name.
+// Loads photos with short-lived links (full size and preview) and the uploader's name.
 export async function loadPhotos(
   admin: SupabaseClient,
   filter: { eventIds?: string[]; userId?: string; statuses: PhotoStatus[] },
 ): Promise<PhotoItem[]> {
   let query = admin
     .from("event_photos")
-    .select("id, event_id, user_id, storage_path, status, created_at")
+    .select("id, event_id, user_id, storage_path, thumb_path, status, created_at")
     .in("status", filter.statuses)
     .order("created_at", { ascending: true });
   if (filter.eventIds) {
@@ -54,20 +64,25 @@ export async function loadPhotos(
   if (!rows?.length) return [];
 
   const userIds = [...new Set(rows.map((row) => row.user_id))];
+  const paths = rows.flatMap((row) => (row.thumb_path ? [row.storage_path, row.thumb_path] : [row.storage_path]));
   const [{ data: people }, { data: links }] = await Promise.all([
     admin.from("profiles").select("id, display_name").in("id", userIds),
-    admin.storage.from(PHOTO_BUCKET).createSignedUrls(rows.map((row) => row.storage_path), PHOTO_LINK_SECONDS),
+    admin.storage.from(PHOTO_BUCKET).createSignedUrls(paths, PHOTO_LINK_SECONDS),
   ]);
   const nameById = new Map((people ?? []).map((person) => [person.id, person.display_name || "NATEA member"]));
   const urlByPath = new Map((links ?? []).map((link) => [link.path, link.signedUrl]));
 
-  return rows.map((row) => ({
-    id: row.id,
-    eventId: row.event_id,
-    userId: row.user_id,
-    url: urlByPath.get(row.storage_path) ?? null,
-    status: row.status as PhotoStatus,
-    byName: nameById.get(row.user_id) ?? "NATEA member",
-    createdAt: row.created_at,
-  }));
+  return rows.map((row) => {
+    const url = urlByPath.get(row.storage_path) ?? null;
+    return {
+      id: row.id,
+      eventId: row.event_id,
+      userId: row.user_id,
+      url,
+      thumbUrl: (row.thumb_path ? urlByPath.get(row.thumb_path) : null) ?? url,
+      status: row.status as PhotoStatus,
+      byName: nameById.get(row.user_id) ?? "NATEA member",
+      createdAt: row.created_at,
+    };
+  });
 }

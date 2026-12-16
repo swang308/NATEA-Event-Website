@@ -3,7 +3,6 @@ import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { NateaLogo } from "@/components/NateaLogo";
 import { AdminPhotoReview, type AdminPhotoLabels } from "@/components/AdminPhotoReview";
 import { getAdminClient, loadPhotos } from "@/lib/photos";
 
@@ -27,16 +26,15 @@ export default async function AdminPhotosPage({ params }: Props) {
   const photos = await loadPhotos(admin, { statuses: ["pending", "approved", "hidden"] });
   const eventIds = [...new Set(photos.map((photo) => photo.eventId))];
   const { data: events } = eventIds.length
-    ? await admin.from("events").select("id, title, starts_at").in("id", eventIds).order("starts_at", { ascending: false })
-    : { data: [] as { id: string; title: string; starts_at: string }[] };
+    ? await admin.from("events").select("id, title, starts_at, gallery_cover_photo_id").in("id", eventIds).order("starts_at", { ascending: false })
+    : { data: [] as { id: string; title: string; starts_at: string; gallery_cover_photo_id: string | null }[] };
   const order = { pending: 0, approved: 1, hidden: 2, uploading: 3 } as const;
   const pendingCount = photos.filter((photo) => photo.status === "pending").length;
 
   return (
     <main className="min-h-screen bg-bg2 py-10">
       <div className="container">
-        <Link href="/" className="flex items-center gap-3"><NateaLogo /><span className="display text-xl font-extrabold tracking-tight">NATEA</span></Link>
-        <div className="mt-10 flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="display text-4xl font-extrabold">{t("title")}</h1>
             <p className="mt-2 text-muted">{t("description", { count: pendingCount })}</p>
@@ -58,7 +56,8 @@ export default async function AdminPhotosPage({ params }: Props) {
                     photos={photos
                       .filter((photo) => photo.eventId === event.id && photo.status !== "uploading")
                       .sort((a, b) => order[a.status] - order[b.status])
-                      .map((photo) => ({ id: photo.id, url: photo.url, byName: photo.byName, status: photo.status as "pending" | "approved" | "hidden" }))}
+                      .map((photo) => ({ id: photo.id, url: photo.url, thumbUrl: photo.thumbUrl, byName: photo.byName, status: photo.status as "pending" | "approved" | "hidden" }))}
+                    coverId={event.gallery_cover_photo_id}
                     labels={t.raw("review") as AdminPhotoLabels}
                   />
                 </div>

@@ -35,16 +35,21 @@ export async function POST(request: Request, { params }: Props) {
   if (!(await attendedEvent(admin, eventId, user.id))) return fail("Only people who attended this event can upload photos.", 403);
   if ((await countMyPhotos(admin, eventId, user.id)) >= PHOTO_LIMIT) return fail(`You can upload up to ${PHOTO_LIMIT} photos for this event.`);
 
-  const path = `${eventId}/${user.id}/${crypto.randomUUID()}.${TYPES[contentType]}`;
-  const { data: upload, error: uploadError } = await admin.storage.from(PHOTO_BUCKET).createSignedUploadUrl(path);
+  const fileId = crypto.randomUUID();
+  const path = `${eventId}/${user.id}/${fileId}.${TYPES[contentType]}`;
+  const thumbPath = `${eventId}/${user.id}/${fileId}_thumb.jpg`;
+  const [{ data: upload, error: uploadError }, { data: thumbUpload }] = await Promise.all([
+    admin.storage.from(PHOTO_BUCKET).createSignedUploadUrl(path),
+    admin.storage.from(PHOTO_BUCKET).createSignedUploadUrl(thumbPath),
+  ]);
   if (uploadError || !upload) return fail(uploadError?.message ?? "Could not start the upload.", 500);
 
   const { data: photo, error } = await admin
     .from("event_photos")
-    .insert({ event_id: eventId, user_id: user.id, storage_path: path, status: "uploading" })
+    .insert({ event_id: eventId, user_id: user.id, storage_path: path, thumb_path: thumbUpload ? thumbPath : null, status: "uploading" })
     .select("id")
     .single();
   if (error || !photo) return fail(error?.message ?? "Could not start the upload.", 500);
 
-  return NextResponse.json({ photoId: photo.id, path, token: upload.token });
+  return NextResponse.json({ photoId: photo.id, path, token: upload.token, thumbPath: thumbUpload ? thumbPath : null, thumbToken: thumbUpload?.token ?? null });
 }

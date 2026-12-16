@@ -1,16 +1,181 @@
-// A grid of gallery photos with the photographer's name. Photos open full size in a new tab.
-export function PhotoGrid({ photos, byLabel }: { photos: { id: string; url: string | null; byName: string }[]; byLabel: string }) {
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "@/i18n/navigation";
+
+export type GalleryPhoto = {
+  id: string;
+  thumbUrl: string | null;
+  url: string | null;
+  byName: string;
+  // Shown under the photo in the viewer, for example "Secret Santa · Dec 19, 2026"
+  caption: string;
+};
+export type GalleryGroup = { key: string; title?: string; subtitle?: string; href?: string; photos: GalleryPhoto[] };
+export type PhotoViewerLabels = { by: string; counter: string; close: string; previous: string; next: string; download: string; open: string };
+
+// iPhone Photos style: a tight grid of small previews. Tapping one opens it full screen on the same page,
+// where you swipe (or use the arrow keys) to see the next or previous photo. Esc or ✕ closes it.
+export function PhotoGrid({ groups, labels }: { groups: GalleryGroup[]; labels: PhotoViewerLabels }) {
+  const visibleGroups = groups.map((group) => ({ ...group, photos: group.photos.filter((photo) => photo.url) }));
+  const all = visibleGroups.flatMap((group) => group.photos);
+  const [index, setIndex] = useState<number | null>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const current = index === null ? null : all[index] ?? null;
+  const total = all.length;
+
+  const go = useCallback((step: number) => {
+    setIndex((value) => (value === null ? value : Math.min(total - 1, Math.max(0, value + step))));
+  }, [total]);
+
+  // While the viewer is open: keyboard (← → Esc), no page scrolling behind it, and the next photos load early.
+  useEffect(() => {
+    if (index === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIndex(null);
+      else if (event.key === "ArrowRight") go(1);
+      else if (event.key === "ArrowLeft") go(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeRef.current?.focus();
+    for (const near of [index - 1, index + 1]) {
+      const photo = all[near];
+      if (photo?.url) {
+        const image = new Image();
+        image.src = photo.url;
+      }
+    }
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [index, go, all]);
+
+  function onTouchStart(event: React.TouchEvent) {
+    const touch = event.touches[0];
+    touchStart.current = { x: touch.clientX, y: touch.clientY };
+  }
+  function onTouchEnd(event: React.TouchEvent) {
+    const start = touchStart.current;
+    touchStart.current = null;
+    if (!start) return;
+    const touch = event.changedTouches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+    else if (dy > 90 && Math.abs(dy) > Math.abs(dx)) setIndex(null); // swipe down to close, like on iPhone
+  }
+
+  async function download() {
+    if (!current?.url || index === null) return;
+    try {
+      const response = await fetch(current.url);
+      const blob = await response.blob();
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `natea-photo-${index + 1}.jpg`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } catch {
+      window.open(current.url, "_blank", "noopener");
+    }
+  }
+
+  // Where each group's photos start in the full list (so the viewer can swipe across all groups).
+  const groupStarts = visibleGroups.map((_, i) => visibleGroups.slice(0, i).reduce((count, group) => count + group.photos.length, 0));
+
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      {photos.filter((photo) => photo.url).map((photo) => (
-        <li key={photo.id} className="overflow-hidden rounded-xl border border-line bg-bg2">
-          <a href={photo.url!} target="_blank" rel="noreferrer" className="block">
+    <div className="space-y-8">
+      {visibleGroups.map((group, groupIndex) => {
+        const start = groupStarts[groupIndex];
+        if (group.photos.length === 0) return null;
+        return (
+          <section key={group.key}>
+            {group.title && (
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="display text-xl font-extrabold">
+                  {group.href ? <Link href={group.href} className="hover:text-purple">{group.title}</Link> : group.title}
+                </h2>
+                {group.subtitle && <p className="text-sm text-muted">{group.subtitle}</p>}
+              </div>
+            )}
+            <ul className="grid grid-cols-3 gap-0.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+              {group.photos.map((photo, i) => (
+                <li key={photo.id}>
+                  <button
+                    type="button"
+                    onClick={() => setIndex(start + i)}
+                    aria-label={labels.open}
+                    className="group block aspect-square w-full overflow-hidden bg-line focus:outline-none focus-visible:ring-2 focus-visible:ring-teal"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element -- short-lived private storage links */}
+                    <img
+                      src={(photo.thumbUrl || photo.url)!}
+                      alt={labels.by.replace("{name}", photo.byName)}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition group-hover:opacity-90"
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+
+      {current && index !== null && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={labels.by.replace("{name}", current.byName)}
+          className="fixed inset-0 z-[100] flex flex-col bg-black text-white"
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+        >
+          <div className="flex items-center justify-between px-3 py-3 text-sm">
+            <button ref={closeRef} type="button" onClick={() => setIndex(null)} aria-label={labels.close} className="grid h-11 w-11 place-items-center rounded-full text-2xl hover:bg-white/10">
+              ✕
+            </button>
+            <span className="tabular-nums text-white/80">{labels.counter.replace("{current}", String(index + 1)).replace("{total}", String(total))}</span>
+            <button type="button" onClick={download} aria-label={labels.download} title={labels.download} className="grid h-11 w-11 place-items-center rounded-full hover:bg-white/10">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M12 4v11" /><path d="M7 10l5 5 5-5" /><path d="M5 20h14" />
+              </svg>
+            </button>
+          </div>
+
+          <div className="relative flex min-h-0 flex-1 items-center justify-center px-2">
             {/* eslint-disable-next-line @next/next/no-img-element -- short-lived private storage links */}
-            <img src={photo.url!} alt={byLabel.replace("{name}", photo.byName)} loading="lazy" className="aspect-square w-full object-cover transition hover:opacity-90" />
-          </a>
-          <p className="truncate px-3 py-2 text-xs text-muted">{byLabel.replace("{name}", photo.byName)}</p>
-        </li>
-      ))}
-    </ul>
+            <img
+              key={current.id}
+              src={current.url!}
+              alt={labels.by.replace("{name}", current.byName)}
+              draggable={false}
+              className="max-h-full max-w-full select-none object-contain"
+            />
+            {index > 0 && (
+              <button type="button" onClick={() => go(-1)} aria-label={labels.previous} className="absolute left-3 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-3xl hover:bg-white/20 sm:grid">
+                ‹
+              </button>
+            )}
+            {index < total - 1 && (
+              <button type="button" onClick={() => go(1)} aria-label={labels.next} className="absolute right-3 top-1/2 hidden h-12 w-12 -translate-y-1/2 place-items-center rounded-full bg-white/10 text-3xl hover:bg-white/20 sm:grid">
+                ›
+              </button>
+            )}
+          </div>
+
+          <div className="px-4 pb-6 pt-3">
+            <p className="font-bold">{labels.by.replace("{name}", current.byName)}</p>
+            <p className="mt-0.5 text-sm text-white/70">{current.caption}</p>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

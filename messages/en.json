@@ -1,10 +1,23 @@
 {
   "Gallery": {
+    "tabAlbums": "Albums",
+    "tabAll": "All photos",
+    "photoCount": "{count, plural, one {# photo} other {# photos}}",
+    "albumEmpty": "This album has no photos yet.",
+    "eventPage": "Event page",
+    "viewer": {
+      "by": "Photo by {name}",
+      "counter": "{current} of {total}",
+      "close": "Close",
+      "previous": "Previous photo",
+      "next": "Next photo",
+      "download": "Download",
+      "open": "Open photo"
+    },
     "eyebrow": "NATEA moments",
     "title": "Gallery",
     "description": "Photos from our events, shared by the people who were there.",
     "empty": "No photos yet. Come back after our next event!",
-    "by": "Photo by {name}",
     "admin": {
       "title": "Review photos",
       "description": "{count} photo(s) waiting for review. Choose which photos appear in the public gallery.",
@@ -12,6 +25,8 @@
       "backToAdmin": "Back to admin",
       "empty": "No photos have been uploaded yet.",
       "review": {
+        "setCover": "Set as cover",
+        "cover": "Cover",
         "show": "Show in gallery",
         "hide": "Hide",
         "delete": "Delete",

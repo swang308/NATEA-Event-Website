@@ -286,6 +286,35 @@ ${EMAIL_BOTTOM}`;
   await sendBrevoEmail(`Reminder: ${eventTitle}`, [{ email: toEmail, name: toName }], html);
 }
 
+export async function sendPhotoInviteEmail({
+  toEmail,
+  toName,
+  eventTitle,
+  closesOn,
+  photoLimit,
+  myEventsUrl,
+}: {
+  toEmail: string;
+  toName: string;
+  eventTitle: string;
+  closesOn: string;
+  photoLimit: number;
+  myEventsUrl: string;
+}) {
+  const html = `${EMAIL_TOP}
+  <div style="padding: 32px 24px;">
+    <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">Thanks for coming — share your photos!</h2>
+    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, thank you for joining <strong>${escapeHtml(eventTitle)}</strong>. You can now upload up to ${escapeHtml(photoLimit)} photos from the event.</p>
+    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Open My events, find this event, and add your photos there. Uploads are open until ${escapeHtml(closesOn)}. An admin looks through the photos before they appear in the public Gallery.</p>
+    <p style="margin: 28px 0; text-align: center;">
+      <a href="${escapeHtml(myEventsUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">Upload my photos</a>
+    </p>
+  </div>
+${EMAIL_BOTTOM}`;
+
+  await sendBrevoEmail(`Share your photos from ${eventTitle}`, [{ email: toEmail, name: toName }], html);
+}
+
 export async function sendChoicesFormEmail({
   toEmail,
   toName,

@@ -42,3 +42,4 @@ export const PHOTO_MAX_BYTES = 8 * 1024 * 1024; // after shrinking in the browse
 export const PHOTO_MAX_SIDE = 2000; // pixels; bigger photos are shrunk before upload
 export const PHOTO_THUMB_SIDE = 480; // pixels; the small preview copy used in grids
 export const PHOTO_LINK_SECONDS = 60 * 60; // how long a photo link works
+export const PHOTO_EMAIL_MAX_AGE_MS = 3 * 24 * HOUR; // the "share your photos" email is only sent within 3 days after an event ends (so old events never get one by surprise)

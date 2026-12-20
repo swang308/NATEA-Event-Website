@@ -2,6 +2,7 @@ import { registrationClosed } from "@/lib/rules";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { apiError } from "@/lib/apiErrors";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -9,7 +10,7 @@ export async function POST(request: Request, { params }: Props) {
   const { id } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "You must be logged in to join the waitlist." }, { status: 401 });
+  if (!user) return apiError("notSignedIn", 401);
 
   const body = await request.json().catch(() => ({})) as { plus_ones?: number; plus_one_name?: string | null };
   const plusOnes = body.plus_ones === 1 ? 1 : 0;
@@ -22,10 +23,10 @@ export async function POST(request: Request, { params }: Props) {
     .eq("status", "published")
     .single();
   if (eventError || !event || new Date(event.starts_at) <= new Date()) {
-    return NextResponse.json({ error: "This event is not available." }, { status: 400 });
+    return apiError("eventNotOpen", 400);
   }
   if (registrationClosed(event)) {
-    return NextResponse.json({ error: "Registration is closed: the payment deadline has passed." }, { status: 400 });
+    return apiError("registrationClosed", 400);
   }
 
   const { data: existingRsvp } = await supabase
@@ -35,7 +36,7 @@ export async function POST(request: Request, { params }: Props) {
     .eq("user_id", user.id)
     .neq("payment_status", "refunded")
     .maybeSingle();
-  if (existingRsvp) return NextResponse.json({ error: "You already have an RSVP for this event." }, { status: 400 });
+  if (existingRsvp) return apiError("alreadyRsvped", 400);
 
   const adminClient = createAdminClient();
   const { data: existingRsvps } = await adminClient
@@ -49,7 +50,7 @@ export async function POST(request: Request, { params }: Props) {
     0
   );
   if (currentCount < event.capacity) {
-    return NextResponse.json({ error: "This event is not full yet — you can RSVP directly." }, { status: 400 });
+    return apiError("notFullYet", 400);
   }
 
   const { error } = await supabase.from("event_waitlist").upsert({
@@ -66,7 +67,7 @@ export async function DELETE(_request: Request, { params }: Props) {
   const { id } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "You must be logged in to leave the waitlist." }, { status: 401 });
+  if (!user) return apiError("notSignedIn", 401);
 
   const { error } = await supabase.from("event_waitlist").delete().eq("event_id", id).eq("user_id", user.id);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });

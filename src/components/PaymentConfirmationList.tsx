@@ -2,8 +2,7 @@
 
 import { PaymentButton } from "@/components/PaymentButton";
 import { CopyButton } from "@/components/CopyButton";
-import { TIME_ZONE } from "@/lib/rules";
-import { formatCad } from "@/lib/format";
+import { formatCad, formatDate } from "@/lib/format";
 
 type PendingPayment = {
   rsvpId: string;
@@ -27,6 +26,8 @@ type Props = {
   pendingPayments: PendingPayment[];
   refundRequests?: RefundRequest[];
   confirmedTotal: number;
+  // The page language, so dates match the rest of the page.
+  locale: string;
   labels: {
     title: string;
     count: string;
@@ -46,7 +47,7 @@ type Props = {
   };
 };
 
-export function PaymentConfirmationList({ eventId, pendingPayments, refundRequests = [], confirmedTotal, labels }: Props) {
+export function PaymentConfirmationList({ eventId, pendingPayments, refundRequests = [], confirmedTotal, locale, labels }: Props) {
   return (
     <section className="mt-10 rounded-2xl border border-line bg-bg2 p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -59,7 +60,7 @@ export function PaymentConfirmationList({ eventId, pendingPayments, refundReques
       <div className="mt-5 grid gap-3">
         {pendingPayments.length > 0 ? pendingPayments.map((payment) => (
           <div key={payment.rsvpId} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-card p-4">
-            <div><p className="font-bold">{payment.displayName}</p><div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted"><span>{payment.email}</span>{payment.email && <CopyButton value={payment.email} label={labels.copy} copiedLabel={labels.copied} />}</div><p className="mt-1 text-sm font-bold text-ink">{formatCad(payment.amount)}</p>{payment.dateSent && <p className="mt-1 text-xs text-muted">{(labels.dateSent ?? "Sent on {date}").replace("{date}", new Intl.DateTimeFormat(undefined, { timeZone: TIME_ZONE, dateStyle: "medium", timeStyle: "short" }).format(new Date(payment.dateSent)))}
+            <div><p className="font-bold">{payment.displayName}</p><div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted"><span>{payment.email}</span>{payment.email && <CopyButton value={payment.email} label={labels.copy} copiedLabel={labels.copied} />}</div><p className="mt-1 text-sm font-bold text-ink">{formatCad(payment.amount)}</p>{payment.dateSent && <p className="mt-1 text-xs text-muted">{labels.dateSent.replace("{date}", formatDate(payment.dateSent, "dateTime", locale))}
 </p>}</div>
             <PaymentButton eventId={eventId} rsvpId={payment.rsvpId} action="confirm" label={labels.confirm} working={labels.working} error={labels.error} success={labels.updated} />
           </div>

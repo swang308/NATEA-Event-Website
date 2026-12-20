@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { PHOTO_BUCKET } from "@/lib/rules";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { apiError } from "@/lib/apiErrors";
 
 type Props = { params: Promise<{ photoId: string }> };
 
@@ -10,11 +11,11 @@ export async function POST(_request: Request, { params }: Props) {
   const { photoId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (!user) return apiError("notSignedIn", 401);
 
   const admin = createAdminClient();
   const { data: photo } = await admin.from("event_photos").select("id, user_id, storage_path, thumb_path, status").eq("id", photoId).maybeSingle();
-  if (!photo || photo.user_id !== user.id) return NextResponse.json({ error: "Photo not found" }, { status: 404 });
+  if (!photo || photo.user_id !== user.id) return apiError("photoNotFound", 404);
   if (photo.status !== "uploading") return NextResponse.json({ ok: true });
 
   const folder = photo.storage_path.split("/").slice(0, -1).join("/");
@@ -23,7 +24,7 @@ export async function POST(_request: Request, { params }: Props) {
   const { data: files } = await admin.storage.from(PHOTO_BUCKET).list(folder, { limit: 1000 });
   const names = new Set((files ?? []).map((file) => file.name));
   if (!names.has(fileName)) {
-    return NextResponse.json({ error: "The upload did not finish. Please try again." }, { status: 400 });
+    return apiError("uploadUnfinished", 400);
   }
 
   const { error } = await admin

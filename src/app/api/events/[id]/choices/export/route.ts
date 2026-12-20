@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { canEditEvent } from "@/lib/cohosts";
 import { getChoiceResults } from "@/lib/choiceResults";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { apiError } from "@/lib/apiErrors";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -17,15 +18,15 @@ export async function GET(_request: Request, { params }: Props) {
   const { id: eventId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (!user) return apiError("notSignedIn", 401);
 
   const admin = createAdminClient();
   const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const allowed = profile?.role === "admin" || (await canEditEvent(admin, eventId, user.id));
-  if (!allowed) return NextResponse.json({ error: "Only the organizer or a co-host can download this." }, { status: 403 });
+  if (!allowed) return apiError("organizerOnly", 403);
 
   const results = await getChoiceResults(admin, eventId);
-  if (!results) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+  if (!results) return apiError("eventNotFound", 404);
 
   const header = ["Name", "Guest of", "Answered", ...results.categories.map((category) => category.name), "Notes"];
   const rows = results.people.map((person) => [

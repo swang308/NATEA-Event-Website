@@ -5,6 +5,7 @@ import { getProfileEmailRecipient, sendPaymentConfirmedEmail, sendPaymentReporte
 import { siteLink } from "@/lib/site";
 import { formatDate, formatCad } from "@/lib/format";
 import { rsvpAmount } from "@/lib/rules";
+import { apiError } from "@/lib/apiErrors";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -13,12 +14,12 @@ export async function POST(request: Request, { params }: Props) {
   const body = await request.json() as { action?: unknown; rsvpId?: unknown };
   const action = body.action === "mark-sent" || body.action === "confirm" || body.action === "refund" ? body.action : null;
   if (!action || typeof body.rsvpId !== "string") {
-    return NextResponse.json({ error: "Invalid payment action." }, { status: 400 });
+    return apiError("badRequest", 400);
   }
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "You must be logged in." }, { status: 401 });
+  if (!user) return apiError("notSignedIn", 401);
 
   const { data: rsvp, error: rsvpError } = await supabase
     .from("rsvps")
@@ -26,7 +27,7 @@ export async function POST(request: Request, { params }: Props) {
     .eq("id", body.rsvpId)
     .eq("event_id", id)
     .single();
-  if (rsvpError || !rsvp) return NextResponse.json({ error: "RSVP not found." }, { status: 404 });
+  if (rsvpError || !rsvp) return apiError("rsvpNotFound", 404);
 
   const eventInfo = Array.isArray(rsvp.events) ? rsvp.events[0] : rsvp.events;
   const organizerId = eventInfo?.organizer_id;
@@ -37,7 +38,7 @@ export async function POST(request: Request, { params }: Props) {
       ? organizerId === user.id && rsvp.user_id !== user.id && ["paid", "cancel_requested"].includes(rsvp.payment_status)
       : organizerId === user.id && rsvp.user_id !== user.id && ["unpaid", "pending"].includes(rsvp.payment_status);
 
-  if (!allowed) return NextResponse.json({ error: "You are not allowed to perform this payment action." }, { status: 403 });
+  if (!allowed) return apiError("paymentNotAllowed", 403);
 
   const paymentUpdate = action === "confirm"
     ? { payment_status: nextStatus, paid_at: new Date().toISOString() }

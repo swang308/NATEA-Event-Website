@@ -5,6 +5,7 @@ import { siteLink } from "@/lib/site";
 import { DEFAULT_EVENT_LENGTH_MS, DEFAULT_PAYMENT_DEADLINE_BEFORE_MS, EVENT_TITLE_MAX } from "@/lib/rules";
 import { formatDate } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { apiError } from "@/lib/apiErrors";
 
 const categories = new Set(["Workshop", "Panel", "Social", "Study Group"]);
 const statuses = new Set(["draft", "pending", "published"]);
@@ -38,7 +39,7 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "You must be logged in to create an event." }, { status: 401 });
+    return apiError("notSignedIn", 401);
   }
 
   const input = await request.json() as EventInput;
@@ -60,24 +61,24 @@ export async function POST(request: Request) {
   const paymentDeadlineInput = typeof input.paymentDeadline === "string" && input.paymentDeadline ? new Date(input.paymentDeadline) : null;
 
   if (title.length < 1 || title.length > EVENT_TITLE_MAX || !categories.has(String(category)) || !isNonEmptyString(startsAt) || !isNonEmptyString(location) || !Number.isInteger(priceCad) || priceCad < 0 || !Number.isInteger(capacity) || capacity < 2 || !statuses.has(String(status))) {
-    return NextResponse.json({ error: "Please complete all event fields with valid values." }, { status: 400 });
+    return apiError("eventFieldsInvalid", 400);
   }
 
   const startDate = new Date(startsAt);
   if (Number.isNaN(startDate.getTime()) || startDate <= new Date()) {
-    return NextResponse.json({ error: "The event date must be in the future." }, { status: 400 });
+    return apiError("eventDateInPast", 400);
   }
   const endsAtInput = typeof input.endsAt === "string" && input.endsAt ? new Date(input.endsAt) : null;
   const endDate = endsAtInput && !Number.isNaN(endsAtInput.getTime())
     ? endsAtInput
     : new Date(startDate.getTime() + DEFAULT_EVENT_LENGTH_MS);
   if (endDate <= startDate) {
-    return NextResponse.json({ error: "The end time must be after the start time." }, { status: 400 });
+    return apiError("endBeforeStart", 400);
   }
 
   const paymentDeadline = priceCad > 0 ? paymentDeadlineInput ?? new Date(startDate.getTime() - DEFAULT_PAYMENT_DEADLINE_BEFORE_MS) : null;
   if (paymentDeadline && (Number.isNaN(paymentDeadline.getTime()) || paymentDeadline > startDate)) {
-    return NextResponse.json({ error: "The payment deadline must be before the event starts." }, { status: 400 });
+    return apiError("deadlineAfterStart", 400);
   }
 
   const { data: event, error: eventError } = await supabase

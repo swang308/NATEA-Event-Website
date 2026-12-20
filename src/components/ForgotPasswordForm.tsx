@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 type Labels = {
-  email: string; submit: string; sending: string; sent: string; backToLogin: string;
+  email: string; submit: string; sending: string; sent: string; backToLogin: string; error: string;
 };
 
 export function ForgotPasswordForm({ locale, labels }: { locale: string; labels: Labels }) {
@@ -27,7 +27,7 @@ export function ForgotPasswordForm({ locale, labels }: { locale: string; labels:
       if (resetError) throw resetError;
       router.push(`/${locale}/auth/reset-password?email=${encodeURIComponent(email)}`);
     } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : "Something went wrong. Please try again.");
+      setError(caughtError instanceof Error ? caughtError.message : labels.error);
     } finally {
       setIsSubmitting(false);
     }

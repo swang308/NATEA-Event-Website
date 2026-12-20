@@ -6,6 +6,7 @@ import { siteLink } from "@/lib/site";
 import { registrationClosed, rsvpAmount } from "@/lib/rules";
 import { formatDate, formatCad } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { apiError } from "@/lib/apiErrors";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -40,7 +41,7 @@ export async function POST(request: Request, { params }: Props) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) return NextResponse.json({ error: "You must be logged in to RSVP." }, { status: 401 });
+  if (!user) return apiError("notSignedIn", 401);
 
   const body = await request.json().catch(() => ({})) as { plus_ones?: number; plus_one_name?: string | null };
   const plusOnes = body.plus_ones === 1 ? 1 : 0;
@@ -53,10 +54,10 @@ export async function POST(request: Request, { params }: Props) {
     .eq("status", "published")
     .single();
   if (eventError || !event || new Date(event.starts_at) <= new Date()) {
-    return NextResponse.json({ error: "This event is not available for RSVP." }, { status: 400 });
+    return apiError("eventNotOpen", 400);
   }
   if (registrationClosed(event)) {
-    return NextResponse.json({ error: "Registration is closed: the payment deadline has passed." }, { status: 400 });
+    return apiError("registrationClosed", 400);
   }
 
   // Count with the admin client (bypasses RLS) so the count sees ALL
@@ -76,12 +77,9 @@ export async function POST(request: Request, { params }: Props) {
   if (1 + plusOnes > seatsLeft) {
     // One seat left but they want to bring a guest: say that, instead of "full".
     if (plusOnes > 0 && seatsLeft === 1) {
-      return NextResponse.json({
-        error: "Only 1 seat is left, so you can’t bring a guest. Untick “Bring a guest” to RSVP for yourself.",
-        code: "no_room_for_guest",
-      }, { status: 400 });
+      return apiError("noRoomForGuest", 400, undefined, { code: "no_room_for_guest" });
     }
-    return NextResponse.json({ error: "This event is full." }, { status: 400 });
+    return apiError("eventFull", 400);
   }
 
   // If this person had an RSVP before (for example one that was refunded), the same row is reused.
@@ -139,11 +137,11 @@ export async function PATCH(request: Request, { params }: Props) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) return NextResponse.json({ error: "You must be logged in to cancel an RSVP." }, { status: 401 });
+  if (!user) return apiError("notSignedIn", 401);
 
   const body = await request.json().catch(() => ({})) as { action?: string; plus_one_name?: string | null; etransfer_email?: string };
   if (body.action !== "request-cancel" && body.action !== "update-guest") {
-    return NextResponse.json({ error: "Unknown action." }, { status: 400 });
+    return apiError("badRequest", 400);
   }
 
   const { data: rsvp, error: rsvpError } = await supabase
@@ -152,12 +150,12 @@ export async function PATCH(request: Request, { params }: Props) {
     .eq("event_id", id)
     .eq("user_id", user.id)
     .single();
-  if (rsvpError || !rsvp) return NextResponse.json({ error: "RSVP not found." }, { status: 404 });
+  if (rsvpError || !rsvp) return apiError("rsvpNotFound", 404);
 
   // Edit guest name — no cancel, no payment change
   if (body.action === "update-guest") {
-    if (rsvp.plus_ones !== 1) return NextResponse.json({ error: "No guest on this RSVP." }, { status: 400 });
-    if (rsvp.payment_status === "refunded") return NextResponse.json({ error: "This RSVP was refunded." }, { status: 400 });
+    if (rsvp.plus_ones !== 1) return apiError("noGuest", 400);
+    if (rsvp.payment_status === "refunded") return apiError("rsvpRefunded", 400);
     const guestName = typeof body.plus_one_name === "string" ? body.plus_one_name.trim() || null : null;
     const { error } = await supabase
       .from("rsvps")
@@ -171,7 +169,7 @@ export async function PATCH(request: Request, { params }: Props) {
   // Paid / pending: don't delete — mark as cancel requested, host confirms + refunds
   if (rsvp.payment_status === "paid" || rsvp.payment_status === "pending") {
     const refundEmail = typeof body.etransfer_email === "string" ? body.etransfer_email.trim() : "";
-    if (!refundEmail || !refundEmail.includes("@")) return NextResponse.json({ error: "Please enter the e-Transfer email for your refund." }, { status: 400 });
+    if (!refundEmail || !refundEmail.includes("@")) return apiError("refundEmailRequired", 400);
     await supabase.from("profiles").update({ etransfer_email: refundEmail }).eq("id", user.id);
     const { error } = await supabase
       .from("rsvps")
@@ -226,7 +224,7 @@ export async function DELETE(_request: Request, { params }: Props) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  if (!user) return NextResponse.json({ error: "You must be logged in to cancel an RSVP." }, { status: 401 });
+  if (!user) return apiError("notSignedIn", 401);
 
   const { error } = await supabase.from("rsvps").delete().eq("event_id", id).eq("user_id", user.id);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });

@@ -1,22 +1,27 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@/i18n/navigation";
 
 export type GalleryPhoto = {
   id: string;
   thumbUrl: string | null;
   url: string | null;
-  byName: string;
+  byName: string | null;
   // Shown under the photo in the viewer, for example "Secret Santa · Dec 19, 2026"
   caption: string;
 };
 export type GalleryGroup = { key: string; title?: string; subtitle?: string; href?: string; photos: GalleryPhoto[] };
-export type PhotoViewerLabels = { by: string; counter: string; close: string; previous: string; next: string; download: string; open: string };
+export type PhotoViewerLabels = { by: string; member: string; counter: string; close: string; previous: string; next: string; download: string; open: string };
 
 // iPhone Photos style: a tight grid of small previews. Tapping one opens it full screen on the same page,
 // where you swipe (or use the arrow keys) to see the next or previous photo. Esc or ✕ closes it.
 // mosaic: like the iPhone "Days" view, some photos are big (the first photo, then every 7th, alternating left and right).
+// The next or previous photo number, staying inside the list (null = viewer closed).
+function stepIndex(value: number | null, step: number, total: number): number | null {
+  return value === null ? value : Math.min(total - 1, Math.max(0, value + step));
+}
+
 // Used for "All photos" and the album pages. Events with fewer than 5 photos stay as an even grid, so there are no empty holes.
 export function PhotoGrid({ groups, labels, mosaic = false }: { groups: GalleryGroup[]; labels: PhotoViewerLabels; mosaic?: boolean }) {
   const visibleGroups = groups.map((group) => ({ ...group, photos: group.photos.filter((photo) => photo.url) }));
@@ -27,17 +32,16 @@ export function PhotoGrid({ groups, labels, mosaic = false }: { groups: GalleryG
   const current = index === null ? null : all[index] ?? null;
   const total = all.length;
 
-  const go = useCallback((step: number) => {
-    setIndex((value) => (value === null ? value : Math.min(total - 1, Math.max(0, value + step))));
-  }, [total]);
+  // Step to the next or previous photo.
+  const go = (step: number) => setIndex((value) => stepIndex(value, step, total));
 
   // While the viewer is open: keyboard (← → Esc), no page scrolling behind it, and the next photos load early.
   useEffect(() => {
     if (index === null) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setIndex(null);
-      else if (event.key === "ArrowRight") go(1);
-      else if (event.key === "ArrowLeft") go(-1);
+      else if (event.key === "ArrowRight") setIndex((value) => stepIndex(value, 1, total));
+      else if (event.key === "ArrowLeft") setIndex((value) => stepIndex(value, -1, total));
     };
     window.addEventListener("keydown", onKey);
     const previousOverflow = document.body.style.overflow;
@@ -54,7 +58,7 @@ export function PhotoGrid({ groups, labels, mosaic = false }: { groups: GalleryG
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = previousOverflow;
     };
-  }, [index, go, all]);
+  }, [index, total, all]);
 
   function onTouchStart(event: React.TouchEvent) {
     const touch = event.touches[0];
@@ -122,7 +126,7 @@ export function PhotoGrid({ groups, labels, mosaic = false }: { groups: GalleryG
                     {/* eslint-disable-next-line @next/next/no-img-element -- short-lived private storage links */}
                     <img
                       src={(big ? photo.url : photo.thumbUrl || photo.url)!}
-                      alt={labels.by.replace("{name}", photo.byName)}
+                      alt={labels.by.replace("{name}", photo.byName ?? labels.member)}
                       loading="lazy"
                       className="h-full w-full object-cover transition group-hover:opacity-90"
                     />
@@ -139,7 +143,7 @@ export function PhotoGrid({ groups, labels, mosaic = false }: { groups: GalleryG
         <div
           role="dialog"
           aria-modal="true"
-          aria-label={labels.by.replace("{name}", current.byName)}
+          aria-label={labels.by.replace("{name}", current.byName ?? labels.member)}
           className="fixed inset-0 z-[100] flex flex-col bg-black text-white"
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
@@ -161,7 +165,7 @@ export function PhotoGrid({ groups, labels, mosaic = false }: { groups: GalleryG
             <img
               key={current.id}
               src={current.url!}
-              alt={labels.by.replace("{name}", current.byName)}
+              alt={labels.by.replace("{name}", current.byName ?? labels.member)}
               draggable={false}
               className="max-h-full max-w-full select-none object-contain"
             />
@@ -178,7 +182,7 @@ export function PhotoGrid({ groups, labels, mosaic = false }: { groups: GalleryG
           </div>
 
           <div className="px-4 pb-6 pt-3">
-            <p className="font-bold">{labels.by.replace("{name}", current.byName)}</p>
+            <p className="font-bold">{labels.by.replace("{name}", current.byName ?? labels.member)}</p>
             <p className="mt-0.5 text-sm text-white/70">{current.caption}</p>
           </div>
         </div>

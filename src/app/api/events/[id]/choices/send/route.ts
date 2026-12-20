@@ -7,12 +7,9 @@ import { siteLink } from "@/lib/site";
 import { CHOICES_EMAIL_WAIT_MS } from "@/lib/rules";
 import { formatDate } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { apiError } from "@/lib/apiErrors";
 
 type Props = { params: Promise<{ id: string }> };
-
-function fail(message: string, status = 400) {
-  return NextResponse.json({ error: message }, { status });
-}
 
 // POST — the organizer emails the choices form to everyone (paid or free) who has not finished it yet.
 // Each person gets one email, even when they bring a guest.
@@ -20,27 +17,27 @@ export async function POST(_request: Request, { params }: Props) {
   const { id: eventId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return fail("Not signed in", 401);
+  if (!user) return apiError("notSignedIn", 401);
 
   const admin = createAdminClient();
   const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const allowed = profile?.role === "admin" || (await canEditEvent(admin, eventId, user.id));
-  if (!allowed) return fail("Only the organizer or a co-host can send this.", 403);
+  if (!allowed) return apiError("organizerOnly", 403);
 
-  if (!process.env.BREVO_API_KEY || !process.env.BREVO_SENDER_EMAIL) return fail("Email is not set up on the server.", 500);
+  if (!process.env.BREVO_API_KEY || !process.env.BREVO_SENDER_EMAIL) return apiError("emailNotSetUp", 500);
 
   const { data: event } = await admin.from("events").select("id, status, starts_at").eq("id", eventId).maybeSingle();
-  if (!event || event.status !== "published") return fail("Event not found", 404);
-  if (new Date(event.starts_at) <= new Date()) return fail("This event has already started.");
+  if (!event || event.status !== "published") return apiError("eventNotFound", 404);
+  if (new Date(event.starts_at) <= new Date()) return apiError("eventStarted");
 
   const results = await getChoiceResults(admin, eventId);
-  if (!results) return fail("Event not found", 404);
-  if (results.categories.length === 0) return fail("Add the choices form first (use “Edit the form” on the results page).");
-  if (results.cutoffAt && new Date(results.cutoffAt) <= new Date()) return fail("The deadline for picks has passed. Change the cutoff date first.");
+  if (!results) return apiError("eventNotFound", 404);
+  if (results.categories.length === 0) return apiError("addFormFirst");
+  if (results.cutoffAt && new Date(results.cutoffAt) <= new Date()) return apiError("sendDeadlinePassed");
 
   // A safety net against double clicks: at most one send every 10 minutes.
   if (results.formSentAt && Date.now() - new Date(results.formSentAt).getTime() < CHOICES_EMAIL_WAIT_MS) {
-    return fail("The form was just emailed a few minutes ago. Please wait a little before sending again.", 429);
+    return apiError("formJustSent", 429);
   }
 
   const rsvpIds = [...new Set(results.people.filter((person) => !person.complete).map((person) => person.rsvpId))];

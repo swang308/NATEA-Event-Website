@@ -10,7 +10,7 @@ export type PhotoItem = {
   url: string | null;
   thumbUrl: string | null;
   status: PhotoStatus;
-  byName: string;
+  byName: string | null; // null when the person has no name saved (the page shows "NATEA member")
   createdAt: string;
 };
 
@@ -65,7 +65,7 @@ export async function loadPhotos(
     admin.from("profiles").select("id, display_name").in("id", userIds),
     admin.storage.from(PHOTO_BUCKET).createSignedUrls(paths, PHOTO_LINK_SECONDS),
   ]);
-  const nameById = new Map((people ?? []).map((person) => [person.id, person.display_name || "NATEA member"]));
+  const nameById = new Map((people ?? []).map((person) => [person.id, person.display_name || null]));
   const urlByPath = new Map((links ?? []).map((link) => [link.path, link.signedUrl]));
 
   return rows.map((row) => {
@@ -77,7 +77,7 @@ export async function loadPhotos(
       url,
       thumbUrl: (row.thumb_path ? urlByPath.get(row.thumb_path) : null) ?? url,
       status: row.status as PhotoStatus,
-      byName: nameById.get(row.user_id) ?? "NATEA member",
+      byName: nameById.get(row.user_id) ?? null,
       createdAt: row.created_at,
     };
   });

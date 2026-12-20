@@ -5,6 +5,7 @@ import { canEditEvent } from "@/lib/cohosts";
 import { getEventChoices } from "@/lib/choices";
 import { CHOICE_CATEGORY_NAME_MAX, CHOICE_DETAIL_NAME_MAX, CHOICE_OPTION_LABEL_MAX, CHOICE_MAX_CATEGORIES, CHOICE_MAX_OPTIONS, CHOICE_MAX_DETAILS, CHOICE_MAX_DETAIL_VALUES } from "@/lib/rules";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { apiError, rawError } from "@/lib/apiErrors";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -17,11 +18,10 @@ type CleanDetail = { id?: string; name: string; required: boolean; values: { id?
 type CleanOption = { id?: string; label: string; details: CleanDetail[] };
 
 
-function fail(message: string, status = 400) {
-  return NextResponse.json({ error: message }, { status });
-}
-
 // Saves the details (Sugar, Ice...) of one option. Returns an error message, or null when all went well.
+// Returned by saveDetails when a row was not created but the database gave no message (shown as "saveFailed").
+const SAVE_FAILED = "SAVE_FAILED";
+
 async function saveDetails(
   admin: SupabaseClient,
   optionId: string,
@@ -45,7 +45,7 @@ async function saveDetails(
       if (error) return error.message;
     } else {
       const { data: created, error } = await admin.from("event_choice_details").insert({ option_id: optionId, name: detail.name, required: detail.required, sort_order: i }).select("id").single();
-      if (error || !created) return error?.message ?? "Could not save a detail.";
+      if (error || !created) return error?.message ?? SAVE_FAILED;
       detailId = created.id;
     }
 
@@ -80,17 +80,17 @@ export async function PUT(request: Request, { params }: Props) {
   const { id: eventId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return fail("Not signed in", 401);
+  if (!user) return apiError("notSignedIn", 401);
 
   const body = (await request.json().catch(() => null)) as { categories?: CategoryInput[]; cutoffAt?: unknown } | null;
-  if (!body || !Array.isArray(body.categories)) return fail("Missing categories.");
+  if (!body || !Array.isArray(body.categories)) return apiError("badRequest");
 
   const admin = createAdminClient();
   const { data: event } = await admin.from("events").select("id").eq("id", eventId).maybeSingle();
-  if (!event) return fail("Event not found", 404);
+  if (!event) return apiError("eventNotFound", 404);
   const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const allowed = profile?.role === "admin" || (await canEditEvent(admin, eventId, user.id));
-  if (!allowed) return fail("Only the organizer or a co-host can change this.", 403);
+  if (!allowed) return apiError("organizerOnly", 403);
 
   // 1. Check and clean what we received.
   const cleaned: { id?: string; name: string; allowMultiple: boolean; options: CleanOption[] }[] = [];
@@ -102,8 +102,8 @@ export async function PUT(request: Request, { params }: Props) {
     for (const option of rawOptions) {
       const label = typeof option.label === "string" ? option.label.trim() : "";
       if (!label) continue; // empty rows are ignored
-      if (label.length > CHOICE_OPTION_LABEL_MAX) return fail(`Each option can be up to ${CHOICE_OPTION_LABEL_MAX} characters.`);
-      if (seen.has(label.toLowerCase())) return fail(`"${name || "A category"}" has "${label}" twice.`);
+      if (label.length > CHOICE_OPTION_LABEL_MAX) return apiError("choiceOptionTooLong", 400, { max: CHOICE_OPTION_LABEL_MAX });
+      if (seen.has(label.toLowerCase())) return (name ? apiError("choiceOptionTwice", 400, { category: name, option: label }) : apiError("choiceOptionTwiceNoCategory", 400, { option: label }));
       seen.add(label.toLowerCase());
 
       const details: CleanDetail[] = [];
@@ -115,34 +115,34 @@ export async function PUT(request: Request, { params }: Props) {
         for (const value of Array.isArray(detail.values) ? (detail.values as ValueInput[]) : []) {
           const valueLabel = typeof value.label === "string" ? value.label.trim() : "";
           if (!valueLabel) continue;
-          if (valueLabel.length > CHOICE_OPTION_LABEL_MAX) return fail(`Each detail choice can be up to ${CHOICE_OPTION_LABEL_MAX} characters.`);
-          if (seenValues.has(valueLabel.toLowerCase())) return fail(`The detail "${detailName}" of "${label}" has "${valueLabel}" twice.`);
+          if (valueLabel.length > CHOICE_OPTION_LABEL_MAX) return apiError("choiceValueTooLong", 400, { max: CHOICE_OPTION_LABEL_MAX });
+          if (seenValues.has(valueLabel.toLowerCase())) return apiError("choiceValueTwice", 400, { detail: detailName, option: label, value: valueLabel });
           seenValues.add(valueLabel.toLowerCase());
           values.push({ id: typeof value.id === "string" ? value.id : undefined, label: valueLabel });
         }
         if (!detailName && values.length === 0) continue; // an empty detail row is ignored
-        if (!detailName || detailName.length > CHOICE_DETAIL_NAME_MAX) return fail(`Every detail of "${label}" needs a name (up to ${CHOICE_DETAIL_NAME_MAX} characters).`);
-        if (values.length === 0) return fail(`The detail "${detailName}" of "${label}" needs at least one choice.`);
-        if (values.length > CHOICE_MAX_DETAIL_VALUES) return fail(`A detail can have up to ${CHOICE_MAX_DETAIL_VALUES} choices.`);
-        if (seenDetails.has(detailName.toLowerCase())) return fail(`"${label}" has the detail "${detailName}" twice.`);
+        if (!detailName || detailName.length > CHOICE_DETAIL_NAME_MAX) return apiError("choiceDetailNeedsName", 400, { option: label, max: CHOICE_DETAIL_NAME_MAX });
+        if (values.length === 0) return apiError("choiceDetailNeedsValue", 400, { detail: detailName, option: label });
+        if (values.length > CHOICE_MAX_DETAIL_VALUES) return apiError("choiceTooManyValues", 400, { max: CHOICE_MAX_DETAIL_VALUES });
+        if (seenDetails.has(detailName.toLowerCase())) return apiError("choiceDetailTwice", 400, { option: label, detail: detailName });
         seenDetails.add(detailName.toLowerCase());
         details.push({ id: typeof detail.id === "string" ? detail.id : undefined, name: detailName, required: detail.required === true, values });
       }
-      if (details.length > CHOICE_MAX_DETAILS) return fail(`An option can have up to ${CHOICE_MAX_DETAILS} details.`);
+      if (details.length > CHOICE_MAX_DETAILS) return apiError("choiceTooManyDetails", 400, { max: CHOICE_MAX_DETAILS });
       options.push({ id: typeof option.id === "string" ? option.id : undefined, label, details });
     }
     if (!name && options.length === 0) continue; // an empty category row is ignored
-    if (!name || name.length > CHOICE_CATEGORY_NAME_MAX) return fail(`Every category needs a name (up to ${CHOICE_CATEGORY_NAME_MAX} characters).`);
-    if (options.length === 0) return fail(`"${name}" needs at least one option.`);
-    if (options.length > CHOICE_MAX_OPTIONS) return fail(`"${name}" can have up to ${CHOICE_MAX_OPTIONS} options.`);
+    if (!name || name.length > CHOICE_CATEGORY_NAME_MAX) return apiError("choiceCategoryNeedsName", 400, { max: CHOICE_CATEGORY_NAME_MAX });
+    if (options.length === 0) return apiError("choiceCategoryNeedsOption", 400, { category: name });
+    if (options.length > CHOICE_MAX_OPTIONS) return apiError("choiceTooManyOptions", 400, { category: name, max: CHOICE_MAX_OPTIONS });
     cleaned.push({ id: typeof category.id === "string" ? category.id : undefined, name, allowMultiple: category.allowMultiple === true, options });
   }
-  if (cleaned.length > CHOICE_MAX_CATEGORIES) return fail(`You can have up to ${CHOICE_MAX_CATEGORIES} categories.`);
+  if (cleaned.length > CHOICE_MAX_CATEGORIES) return apiError("choiceTooManyCategories", 400, { max: CHOICE_MAX_CATEGORIES });
 
   let cutoffAt: string | null = null;
   if (typeof body.cutoffAt === "string" && body.cutoffAt) {
     const date = new Date(body.cutoffAt);
-    if (Number.isNaN(date.getTime())) return fail("The cutoff date is not valid.");
+    if (Number.isNaN(date.getTime())) return apiError("choiceCutoffInvalid");
     cutoffAt = date.toISOString();
   }
 
@@ -162,15 +162,14 @@ export async function PUT(request: Request, { params }: Props) {
     : { data: [] as { id: string; detail_id: string }[] };
   const valueOwner = new Map((existingValues ?? []).map((value) => [value.id, value.detail_id]));
 
-  const outOfDate = "This list is out of date. Please reload the page.";
   for (const category of cleaned) {
-    if (category.id && !existingCategoryIds.has(category.id)) return fail(outOfDate);
+    if (category.id && !existingCategoryIds.has(category.id)) return apiError("listOutOfDate");
     for (const option of category.options) {
-      if (option.id && (!category.id || optionOwner.get(option.id) !== category.id)) return fail(outOfDate);
+      if (option.id && (!category.id || optionOwner.get(option.id) !== category.id)) return apiError("listOutOfDate");
       for (const detail of option.details) {
-        if (detail.id && (!option.id || detailOwner.get(detail.id) !== option.id)) return fail(outOfDate);
+        if (detail.id && (!option.id || detailOwner.get(detail.id) !== option.id)) return apiError("listOutOfDate");
         for (const value of detail.values) {
-          if (value.id && (!detail.id || valueOwner.get(value.id) !== detail.id)) return fail(outOfDate);
+          if (value.id && (!detail.id || valueOwner.get(value.id) !== detail.id)) return apiError("listOutOfDate");
         }
       }
     }
@@ -181,7 +180,7 @@ export async function PUT(request: Request, { params }: Props) {
   const removedCategoryIds = [...existingCategoryIds].filter((id) => !keptCategoryIds.has(id));
   if (removedCategoryIds.length) {
     const { error } = await admin.from("event_choice_categories").delete().in("id", removedCategoryIds);
-    if (error) return fail(error.message);
+    if (error) return rawError(error.message);
   }
 
   for (let i = 0; i < cleaned.length; i += 1) {
@@ -190,10 +189,10 @@ export async function PUT(request: Request, { params }: Props) {
     if (category.id) {
       categoryId = category.id;
       const { error } = await admin.from("event_choice_categories").update({ name: category.name, allow_multiple: category.allowMultiple, sort_order: i }).eq("id", categoryId);
-      if (error) return fail(error.message);
+      if (error) return rawError(error.message);
     } else {
       const { data: created, error } = await admin.from("event_choice_categories").insert({ event_id: eventId, name: category.name, allow_multiple: category.allowMultiple, sort_order: i }).select("id").single();
-      if (error || !created) return fail(error?.message ?? "Could not save the category.");
+      if (error || !created) return error ? rawError(error.message) : apiError("saveFailed");
       categoryId = created.id;
     }
 
@@ -203,7 +202,7 @@ export async function PUT(request: Request, { params }: Props) {
       .map((option) => option.id);
     if (removedOptionIds.length) {
       const { error } = await admin.from("event_choice_options").delete().in("id", removedOptionIds);
-      if (error) return fail(error.message);
+      if (error) return rawError(error.message);
     }
 
     for (let j = 0; j < category.options.length; j += 1) {
@@ -212,19 +211,19 @@ export async function PUT(request: Request, { params }: Props) {
       if (option.id) {
         optionId = option.id;
         const { error } = await admin.from("event_choice_options").update({ label: option.label, sort_order: j }).eq("id", optionId);
-        if (error) return fail(error.message);
+        if (error) return rawError(error.message);
       } else {
         const { data: created, error } = await admin.from("event_choice_options").insert({ category_id: categoryId, label: option.label, sort_order: j }).select("id").single();
-        if (error || !created) return fail(error?.message ?? "Could not save an option.");
+        if (error || !created) return error ? rawError(error.message) : apiError("saveFailed");
         optionId = created.id;
       }
       const detailsError = await saveDetails(admin, optionId, option.details, existingDetails ?? [], existingValues ?? []);
-      if (detailsError) return fail(detailsError);
+      if (detailsError) return detailsError === SAVE_FAILED ? apiError("saveFailed") : rawError(detailsError);
     }
   }
 
   const { error: cutoffError } = await admin.from("events").update({ choices_cutoff_at: cutoffAt }).eq("id", eventId);
-  if (cutoffError) return fail(cutoffError.message);
+  if (cutoffError) return rawError(cutoffError.message);
 
   return NextResponse.json({ ok: true, categories: await getEventChoices(admin, eventId), cutoffAt });
 }

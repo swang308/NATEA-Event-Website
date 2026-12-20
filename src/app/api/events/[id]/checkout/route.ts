@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/stripe";
 import { getSiteUrl } from "@/lib/site";
+import { apiError } from "@/lib/apiErrors";
 
 export async function POST(
   request: NextRequest,
@@ -15,7 +16,7 @@ export async function POST(
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: "Not logged in." }, { status: 401 });
+    return apiError("notSignedIn", 401);
   }
 
   // Load the RSVP for this user + event
@@ -27,11 +28,11 @@ export async function POST(
     .maybeSingle();
 
   if (!rsvp) {
-    return NextResponse.json({ error: "No RSVP found." }, { status: 400 });
+    return apiError("rsvpNotFound", 400);
   }
 
   if (rsvp.payment_status === "paid") {
-    return NextResponse.json({ error: "Already paid." }, { status: 400 });
+    return apiError("alreadyPaid", 400);
   }
 
   // Load the event — price comes from the database, never from the browser
@@ -42,10 +43,7 @@ export async function POST(
     .maybeSingle();
 
   if (!event || !event.price_cad || event.price_cad <= 0) {
-    return NextResponse.json(
-      { error: "This event does not have a card payment." },
-      { status: 400 }
-    );
+    return apiError("noCardPayment", 400);
   }
 
   const plusOnes = rsvp.plus_ones ?? 0;

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_EVENT_LENGTH_MS, DEFAULT_PAYMENT_DEADLINE_BEFORE_MS, EVENT_MIN_CAPACITY, EVENT_TITLE_MAX } from "@/lib/rules";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { apiError } from "@/lib/apiErrors";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -9,10 +10,10 @@ export async function DELETE(_request: Request, { params }: Props) {
   const { id } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "You must be logged in." }, { status: 401 });
+  if (!user) return apiError("notSignedIn", 401);
   const { data, error } = await supabase.from("events").delete().eq("id", id).eq("organizer_id", user.id).select("id").maybeSingle();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  if (!data) return NextResponse.json({ error: "Event not found." }, { status: 404 });
+  if (!data) return apiError("eventNotFound", 404);
   return NextResponse.json({ ok: true });
 }
 
@@ -20,7 +21,7 @@ export async function PATCH(request: Request, { params }: Props) {
   const { id } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "You must be logged in." }, { status: 401 });
+  if (!user) return apiError("notSignedIn", 401);
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const isAdmin = profile?.role === "admin";
 
@@ -40,7 +41,7 @@ export async function PATCH(request: Request, { params }: Props) {
   const status = ["draft", "pending", "published", "rejected", "cancelled"].includes(String(input.status)) ? String(input.status) : null;
 
   if (!title || title.length > EVENT_TITLE_MAX || !location || !startsAt || Number.isNaN(startsAt.getTime()) || startsAt <= new Date() || !Number.isInteger(priceCad) || priceCad < 0 || !Number.isInteger(capacity) || capacity < EVENT_MIN_CAPACITY || !status) {
-    return NextResponse.json({ error: "Please complete all event fields with valid values." }, { status: 400 });
+    return apiError("eventFieldsInvalid", 400);
   }
 
   const { data: currentEvent } = await createAdminClient().from("events").select("status, organizer_id, title").eq("id", id).maybeSingle();
@@ -51,16 +52,16 @@ export async function PATCH(request: Request, { params }: Props) {
     .eq("user_id", user.id)
     .eq("status", "accepted")
     .maybeSingle();
-  if (!currentEvent || (currentEvent.organizer_id !== user.id && !isAdmin && !cohost)) return NextResponse.json({ error: "You are not the organizer of this event." }, { status: 403 }); if (status === "published" && currentEvent.status !== "published" && !isAdmin) return NextResponse.json({ error: "Only an admin can publish an event." }, { status: 403 });
-  if (status === "cancelled" && currentEvent.status !== "published") return NextResponse.json({ error: "Only published events can be cancelled." }, { status: 400 });
-  if (status === "rejected") return NextResponse.json({ error: "Use the admin review endpoint for this action." }, { status: 403 });
+  if (!currentEvent || (currentEvent.organizer_id !== user.id && !isAdmin && !cohost)) return apiError("organizerOnly", 403); if (status === "published" && currentEvent.status !== "published" && !isAdmin) return apiError("adminOnly", 403);
+  if (status === "cancelled" && currentEvent.status !== "published") return apiError("onlyPublishedCancel", 400);
+  if (status === "rejected") return apiError("useAdminReview", 403);
   const paymentDeadline = priceCad > 0 ? paymentDeadlineInput ?? new Date(startsAt.getTime() - DEFAULT_PAYMENT_DEADLINE_BEFORE_MS) : null;
-  if (paymentDeadline && (Number.isNaN(paymentDeadline.getTime()) || paymentDeadline > startsAt)) return NextResponse.json({ error: "The payment deadline must be before the event starts." }, { status: 400 });
+  if (paymentDeadline && (Number.isNaN(paymentDeadline.getTime()) || paymentDeadline > startsAt)) return apiError("deadlineAfterStart", 400);
   const endsAtInput = typeof input.endsAt === "string" && input.endsAt ? new Date(input.endsAt) : null;
   const endDate = endsAtInput && !Number.isNaN(endsAtInput.getTime())
     ? endsAtInput
     : new Date(startsAt.getTime() + DEFAULT_EVENT_LENGTH_MS);
-  if (endDate <= startsAt) return NextResponse.json({ error: "The end time must be after the start time." }, { status: 400 });
+  if (endDate <= startsAt) return apiError("endBeforeStart", 400);
 
   // The checks above decide who may save (creator, accepted co-host or admin).
   // The database rule only lets the creator update, so co-hosts' saves are written with the server key.

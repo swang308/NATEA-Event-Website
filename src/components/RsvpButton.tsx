@@ -41,8 +41,8 @@ type Props = {
     refundEmailPlaceholder: string;
     refundEmailRequired: string;
     noRoomForGuest?: string;
-    joinWaitlist?: string;
-    onWaitlist?: string;
+    joinWaitlist: string;
+    onWaitlist: string;
     confirmRefundRequest: string;
     back: string;
   };
@@ -173,12 +173,12 @@ export function RsvpButton({ eventId, isRsvped, paymentStatus, priceCents, initi
           disabled={working}
           className="mt-6 inline-flex w-full justify-center rounded-full bg-purple px-5 py-3.5 font-bold text-white disabled:opacity-60"
         >
-          {working ? labels.working : (labels.joinWaitlist ?? "Join waitlist")}
+          {working ? labels.working : labels.joinWaitlist}
         </button>
       )}
       {!rsvped && isWaitlisted && (
         <p className="mt-3 text-center text-sm font-medium text-muted">
-          {labels.onWaitlist ?? "You're on the waitlist"}
+          {labels.onWaitlist}
         </p>
       )}
       {!( !rsvped && isFull ) && (showRefundForm ? (

@@ -3,21 +3,18 @@ import { createClient } from "@/lib/supabase/server";
 import { getEventChoices } from "@/lib/choices";
 import { CHOICE_NOTE_MAX, ATTENDING_STATUSES } from "@/lib/rules";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { apiError, rawError } from "@/lib/apiErrors";
 
 type Props = { params: Promise<{ id: string }> };
 
 type Person = "attendee" | "guest";
-
-function fail(message: string, status = 400) {
-  return NextResponse.json({ error: message }, { status });
-}
 
 // PUT — an attendee (who has paid, or has a free spot) saves their picks, and their guest's picks.
 export async function PUT(request: Request, { params }: Props) {
   const { id: eventId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return fail("Not signed in", 401);
+  if (!user) return apiError("notSignedIn", 401);
 
   const body = (await request.json().catch(() => null)) as {
     answers?: Partial<Record<Person, Record<string, unknown>>>;
@@ -25,19 +22,19 @@ export async function PUT(request: Request, { params }: Props) {
     // For each person: option id -> detail id -> chosen value id
     details?: Partial<Record<Person, Record<string, Record<string, unknown>>>>;
   } | null;
-  if (!body || typeof body.answers !== "object" || body.answers === null) return fail("Missing answers.");
+  if (!body || typeof body.answers !== "object" || body.answers === null) return apiError("badRequest");
 
   const admin = createAdminClient();
   const { data: event } = await admin.from("events").select("id, status, choices_cutoff_at").eq("id", eventId).maybeSingle();
-  if (!event || event.status !== "published") return fail("Event not found", 404);
+  if (!event || event.status !== "published") return apiError("eventNotFound", 404);
 
   const { data: rsvp } = await admin.from("rsvps").select("id, payment_status, plus_ones").eq("event_id", eventId).eq("user_id", user.id).maybeSingle();
-  if (!rsvp || !ATTENDING_STATUSES.includes(rsvp.payment_status)) return fail("This form is only for people who have paid or have a free spot.", 403);
+  if (!rsvp || !ATTENDING_STATUSES.includes(rsvp.payment_status)) return apiError("choicesNotEligible", 403);
 
-  if (event.choices_cutoff_at && new Date(event.choices_cutoff_at) <= new Date()) return fail("The deadline for changing picks has passed.", 403);
+  if (event.choices_cutoff_at && new Date(event.choices_cutoff_at) <= new Date()) return apiError("choicesDeadlinePassed", 403);
 
   const categories = await getEventChoices(admin, eventId);
-  if (categories.length === 0) return fail("This event has no choices form.");
+  if (categories.length === 0) return apiError("noChoicesForm");
 
   // Check every pick: it must be a real option of that category, and "pick one" means one.
   const persons: Person[] = rsvp.plus_ones > 0 ? ["attendee", "guest"] : ["attendee"];
@@ -47,10 +44,10 @@ export async function PUT(request: Request, { params }: Props) {
     for (const category of categories) {
       const raw = personAnswers[category.id];
       const ids = [...new Set(Array.isArray(raw) ? raw.filter((value): value is string => typeof value === "string") : [])];
-      if (ids.length === 0) return fail("Please answer every question.");
-      if (!category.allowMultiple && ids.length > 1) return fail(`"${category.name}" allows only one pick.`);
+      if (ids.length === 0) return apiError("answerEveryQuestion");
+      if (!category.allowMultiple && ids.length > 1) return apiError("onePickOnly", 400, { category: category.name });
       const validIds = new Set(category.options.map((option) => option.id));
-      if (ids.some((optionId) => !validIds.has(optionId))) return fail("The form changed. Please reload the page.");
+      if (ids.some((optionId) => !validIds.has(optionId))) return apiError("formChanged");
       for (const optionId of ids) {
         // The details (Sugar, Ice...) of this option: each must be a real value, and required ones must be chosen.
         const option = category.options.find((item) => item.id === optionId)!;
@@ -59,10 +56,10 @@ export async function PUT(request: Request, { params }: Props) {
         for (const detail of option.details) {
           const valueId = chosenDetails[detail.id];
           if (typeof valueId !== "string" || !valueId) {
-            if (detail.required) return fail(`Please choose "${detail.name}" for "${option.label}".`);
+            if (detail.required) return apiError("chooseDetail", 400, { detail: detail.name, option: option.label });
             continue;
           }
-          if (!detail.values.some((value) => value.id === valueId)) return fail("The form changed. Please reload the page.");
+          if (!detail.values.some((value) => value.id === valueId)) return apiError("formChanged");
           detailValues.push({ detailId: detail.id, valueId });
         }
         wanted.push({ person, categoryId: category.id, optionId, detailValues });
@@ -81,12 +78,12 @@ export async function PUT(request: Request, { params }: Props) {
     .map((row) => ({ rsvp_id: rsvp.id, person: row.person, category_id: row.categoryId, option_id: row.optionId }));
   if (toAdd.length) {
     const { error } = await admin.from("event_choice_answers").insert(toAdd);
-    if (error) return fail(error.message);
+    if (error) return rawError(error.message);
   }
   const toRemove = (existing ?? []).filter((row) => !wantedKeys.has(key(row.person, row.option_id))).map((row) => row.id);
   if (toRemove.length) {
     const { error } = await admin.from("event_choice_answers").delete().in("id", toRemove);
-    if (error) return fail(error.message);
+    if (error) return rawError(error.message);
   }
 
   // Details: replace what was saved for each picked option with what was just chosen.
@@ -95,7 +92,7 @@ export async function PUT(request: Request, { params }: Props) {
   const answerIds = wanted.map((row) => answerIdByKey.get(key(row.person, row.optionId))).filter((id): id is string => Boolean(id));
   if (answerIds.length) {
     const { error } = await admin.from("event_choice_answer_details").delete().in("answer_id", answerIds);
-    if (error) return fail(error.message);
+    if (error) return rawError(error.message);
   }
   const detailRows = wanted.flatMap((row) => {
     const answerId = answerIdByKey.get(key(row.person, row.optionId));
@@ -103,17 +100,17 @@ export async function PUT(request: Request, { params }: Props) {
   });
   if (detailRows.length) {
     const { error } = await admin.from("event_choice_answer_details").insert(detailRows);
-    if (error) return fail(error.message);
+    if (error) return rawError(error.message);
   }
 
   // Notes (for example allergies). An empty note removes the old one.
   for (const person of ["attendee", "guest"] as Person[]) {
     const raw = persons.includes(person) ? body.notes?.[person] : "";
     const note = typeof raw === "string" ? raw.trim() : "";
-    if (note.length > CHOICE_NOTE_MAX) return fail(`A note can be up to ${CHOICE_NOTE_MAX} characters.`);
+    if (note.length > CHOICE_NOTE_MAX) return apiError("noteTooLong", 400, { max: CHOICE_NOTE_MAX });
     if (note) {
       const { error } = await admin.from("event_choice_notes").upsert({ rsvp_id: rsvp.id, person, note, updated_at: new Date().toISOString() }, { onConflict: "rsvp_id,person" });
-      if (error) return fail(error.message);
+      if (error) return rawError(error.message);
     } else {
       await admin.from("event_choice_notes").delete().eq("rsvp_id", rsvp.id).eq("person", person);
     }

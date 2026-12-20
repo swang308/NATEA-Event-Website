@@ -6,12 +6,9 @@ import { siteLink } from "@/lib/site";
 import { PAYMENT_REMINDER_WAIT_MS, rsvpAmount } from "@/lib/rules";
 import { formatDate, formatCad } from "@/lib/format";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { apiError } from "@/lib/apiErrors";
 
 type Props = { params: Promise<{ id: string }> };
-
-function fail(message: string, status = 400) {
-  return NextResponse.json({ error: message }, { status });
-}
 
 // POST — the organizer (creator, accepted co-host, or admin) emails everyone who RSVP'd but has not paid yet.
 // People who clicked "I've sent it" are waiting for the organizer to confirm, so they are not included.
@@ -19,26 +16,26 @@ export async function POST(_request: Request, { params }: Props) {
   const { id: eventId } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return fail("Not signed in", 401);
+  if (!user) return apiError("notSignedIn", 401);
 
   const admin = createAdminClient();
   const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const allowed = profile?.role === "admin" || (await canEditEvent(admin, eventId, user.id));
-  if (!allowed) return fail("Only the organizer or a co-host can send this.", 403);
-  if (!process.env.BREVO_API_KEY || !process.env.BREVO_SENDER_EMAIL) return fail("Email is not set up on the server.", 500);
+  if (!allowed) return apiError("organizerOnly", 403);
+  if (!process.env.BREVO_API_KEY || !process.env.BREVO_SENDER_EMAIL) return apiError("emailNotSetUp", 500);
 
   const { data: event } = await admin
     .from("events")
     .select("id, title, status, price_cad, starts_at, payment_deadline, organizer_id, etransfer_email, payment_reminder_sent_at")
     .eq("id", eventId)
     .maybeSingle();
-  if (!event || event.status !== "published") return fail("Event not found", 404);
-  if (event.price_cad <= 0) return fail("This event is free, so there is nothing to pay.");
+  if (!event || event.status !== "published") return apiError("eventNotFound", 404);
+  if (event.price_cad <= 0) return apiError("eventFree");
   const now = new Date();
-  if (new Date(event.starts_at) <= now) return fail("This event has already started.");
-  if (event.payment_deadline && new Date(event.payment_deadline) <= now) return fail("The payment deadline has passed.");
+  if (new Date(event.starts_at) <= now) return apiError("eventStarted");
+  if (event.payment_deadline && new Date(event.payment_deadline) <= now) return apiError("deadlinePassed");
   if (event.payment_reminder_sent_at && now.getTime() - new Date(event.payment_reminder_sent_at).getTime() < PAYMENT_REMINDER_WAIT_MS) {
-    return fail("A reminder was just sent. Please wait a little before sending again.", 429);
+    return apiError("reminderJustSent", 429);
   }
 
   const { data: rsvps } = await admin

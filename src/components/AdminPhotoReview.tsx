@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 
-type ReviewPhoto = { id: string; url: string | null; thumbUrl: string | null; byName: string; status: "pending" | "approved" | "hidden" };
-export type AdminPhotoLabels = { show: string; hide: string; delete: string; confirmDelete: string; by: string; error: string; statusPending: string; statusApproved: string; statusHidden: string; setCover: string; cover: string };
+type ReviewPhoto = { id: string; url: string | null; thumbUrl: string | null; byName: string | null; status: "pending" | "approved" | "hidden" };
+export type AdminPhotoLabels = { member: string; show: string; hide: string; delete: string; confirmDelete: string; by: string; error: string; statusPending: string; statusApproved: string; statusHidden: string; setCover: string; cover: string };
 
 // Admins choose which photos appear in the public gallery.
 // The album cover is the photo an admin chose, or else the first photo in the gallery.
@@ -50,7 +50,7 @@ export function AdminPhotoReview({ photos, coverId, labels }: { photos: ReviewPh
               ) : <div className="aspect-square w-full bg-line" />}
               <div className="space-y-2 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-xs text-muted">{labels.by.replace("{name}", photo.byName)}</span>
+                  <span className="truncate text-xs text-muted">{labels.by.replace("{name}", photo.byName ?? labels.member)}</span>
                   <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}>{text}</span>
                 </div>
                 <div className="flex flex-wrap gap-2">

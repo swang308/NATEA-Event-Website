@@ -1,19 +1,18 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { sendEventReminderEmail } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
-import { TIME_ZONE, REMINDER_WINDOW_MS, ATTENDING_STATUSES } from "@/lib/rules";
+import { REMINDER_WINDOW_MS, ATTENDING_STATUSES } from "@/lib/rules";
+import { formatDate } from "@/lib/format";
+import { getAdminClientOrNull } from "@/lib/supabase/admin";
+import { isCronRequest } from "@/lib/cron";
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!isCronRequest(request)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) return NextResponse.json({ error: "Server email configuration is incomplete." }, { status: 500 });
-  const supabase = createClient(url, serviceKey);
+  const supabase = getAdminClientOrNull();
+  if (!supabase) return NextResponse.json({ error: "Server database configuration is incomplete." }, { status: 500 });
   const now = new Date();
   const windowEnd = new Date(now.getTime() + REMINDER_WINDOW_MS);
   const { data: events, error: eventError } = await supabase.from("events").select("id, title, starts_at, ends_at, location").eq("status", "published").gt("starts_at", now.toISOString()).lte("starts_at", windowEnd.toISOString());
@@ -26,7 +25,7 @@ export async function GET(request: Request) {
     for (const rsvp of rsvps ?? []) {
       const { data: profile } = await supabase.from("profiles").select("email, display_name, preferred_language").eq("id", rsvp.user_id).maybeSingle();
       if (!profile) continue;
-      const eventDate = new Intl.DateTimeFormat("en-CA", { dateStyle: "full", timeStyle: "short", timeZone: TIME_ZONE }).format(new Date(event.starts_at));
+      const eventDate = formatDate(event.starts_at, "fullDateTime");
       await sendEventReminderEmail({
         toEmail: profile.email,
         toName: profile.display_name,

@@ -1,6 +1,7 @@
 import { registrationClosed } from "@/lib/rules";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -36,11 +37,7 @@ export async function POST(request: Request, { params }: Props) {
     .maybeSingle();
   if (existingRsvp) return NextResponse.json({ error: "You already have an RSVP for this event." }, { status: 400 });
 
-  const { createClient: createAdminClient } = await import("@supabase/supabase-js");
-  const adminClient = createAdminClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
+  const adminClient = createAdminClient();
   const { data: existingRsvps } = await adminClient
     .from("rsvps")
     .select("plus_ones")

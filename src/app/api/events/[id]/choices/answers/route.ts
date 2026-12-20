@@ -1,18 +1,12 @@
 import { NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { getEventChoices } from "@/lib/choices";
 import { CHOICE_NOTE_MAX, ATTENDING_STATUSES } from "@/lib/rules";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Props = { params: Promise<{ id: string }> };
 
 type Person = "attendee" | "guest";
-
-function getAdminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-  return createSupabaseClient(url, serviceKey);
-}
 
 function fail(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
@@ -33,7 +27,7 @@ export async function PUT(request: Request, { params }: Props) {
   } | null;
   if (!body || typeof body.answers !== "object" || body.answers === null) return fail("Missing answers.");
 
-  const admin = getAdminClient();
+  const admin = createAdminClient();
   const { data: event } = await admin.from("events").select("id, status, choices_cutoff_at").eq("id", eventId).maybeSingle();
   if (!event || event.status !== "published") return fail("Event not found", 404);
 

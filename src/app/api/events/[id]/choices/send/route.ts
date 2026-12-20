@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { canEditEvent } from "@/lib/cohosts";
 import { getChoiceResults } from "@/lib/choiceResults";
-import { sendChoicesFormEmail } from "@/lib/brevo";
+import { sendChoicesFormEmail, nameForEmail } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
-import { TIME_ZONE, CHOICES_EMAIL_WAIT_MS } from "@/lib/rules";
+import { CHOICES_EMAIL_WAIT_MS } from "@/lib/rules";
+import { formatDate } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -21,7 +22,7 @@ export async function POST(_request: Request, { params }: Props) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return fail("Not signed in", 401);
 
-  const admin = createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const admin = createAdminClient();
   const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const allowed = profile?.role === "admin" || (await canEditEvent(admin, eventId, user.id));
   if (!allowed) return fail("Only the organizer or a co-host can send this.", 403);
@@ -50,9 +51,9 @@ export async function POST(_request: Request, { params }: Props) {
   const { data: profiles } = await admin.from("profiles").select("id, email, display_name, preferred_language").in("id", userIds);
   const profileById = new Map((profiles ?? []).map((row) => [row.id, row]));
 
-  const dateText = new Intl.DateTimeFormat("en-CA", { dateStyle: "full", timeStyle: "short", timeZone: TIME_ZONE }).format(new Date(event.starts_at));
+  const dateText = formatDate(event.starts_at, "fullDateTime");
   const cutoffText = results.cutoffAt
-    ? new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE }).format(new Date(results.cutoffAt))
+    ? formatDate(results.cutoffAt, "dateTime")
     : null;
 
   let sent = 0;
@@ -66,7 +67,7 @@ export async function POST(_request: Request, { params }: Props) {
     try {
       await sendChoicesFormEmail({
         toEmail: person.email,
-        toName: person.display_name || "there",
+        toName: nameForEmail(person.display_name),
         eventTitle: results.eventTitle,
         eventDate: dateText,
         choicesUrl: siteLink(`/events/${eventId}/choices`, person.preferred_language),

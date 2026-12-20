@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "@/i18n/navigation";
+import { formatCad } from "@/lib/format";
 
 export type UnpaidPerson = { rsvpId: string; name: string; email: string; amount: number; rsvpDate: string | null };
 export type UnpaidListLabels = {
@@ -50,7 +51,7 @@ export function UnpaidList({ eventId, people, overdue, labels }: { eventId: stri
             <div className="min-w-0">
               <p className="text-sm font-bold">{person.name}</p>
               <p className="text-xs text-muted">
-                {person.email} · ${person.amount} CAD{person.rsvpDate ? ` · ${labels.rsvpOn.replace("{date}", person.rsvpDate)}` : ""}
+                {person.email} · {formatCad(person.amount)}{person.rsvpDate ? ` · ${labels.rsvpOn.replace("{date}", person.rsvpDate)}` : ""}
               </p>
             </div>
             <button

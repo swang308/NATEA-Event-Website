@@ -1,21 +1,20 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { sendPhotoInviteEmail } from "@/lib/brevo";
+import { sendPhotoInviteEmail, nameForEmail } from "@/lib/brevo";
 import { eventEndTime, photoUploadWindow, PHOTO_LIMIT } from "@/lib/photos";
 import { siteLink } from "@/lib/site";
-import { TIME_ZONE, PHOTO_EMAIL_MAX_AGE_MS, PHOTO_UPLOAD_WINDOW_MS, ATTENDING_STATUSES } from "@/lib/rules";
+import { PHOTO_EMAIL_MAX_AGE_MS, PHOTO_UPLOAD_WINDOW_MS, ATTENDING_STATUSES } from "@/lib/rules";
+import { formatDate } from "@/lib/format";
+import { getAdminClientOrNull } from "@/lib/supabase/admin";
+import { isCronRequest } from "@/lib/cron";
 
 // Runs once a day. After an event ends, emails everyone who attended (paid or free spot) a link to upload photos.
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!isCronRequest(request)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) return NextResponse.json({ error: "Server email configuration is incomplete." }, { status: 500 });
-  const supabase = createClient(url, serviceKey);
+  const supabase = getAdminClientOrNull();
+  if (!supabase) return NextResponse.json({ error: "Server database configuration is incomplete." }, { status: 500 });
   const now = new Date();
 
   // Events that started recently and have not had this email yet. The exact end time is checked below.
@@ -39,7 +38,7 @@ export async function GET(request: Request) {
     const { data: claimed } = await supabase.from("events").update({ photo_email_sent_at: now.toISOString() }).eq("id", event.id).is("photo_email_sent_at", null).select("id");
     if (!claimed?.length) continue;
 
-    const closesOn = new Intl.DateTimeFormat("en-CA", { dateStyle: "long", timeZone: TIME_ZONE }).format(photoUploadWindow(event, now).closesAt);
+    const closesOn = formatDate(photoUploadWindow(event, now).closesAt, "longDate");
     const { data: rsvps, error: rsvpError } = await supabase.from("rsvps").select("user_id").eq("event_id", event.id).in("payment_status", ATTENDING_STATUSES);
     if (rsvpError) return NextResponse.json({ error: rsvpError.message }, { status: 500 });
     for (const rsvp of rsvps ?? []) {
@@ -47,7 +46,7 @@ export async function GET(request: Request) {
       if (!profile?.email) continue;
       await sendPhotoInviteEmail({
         toEmail: profile.email,
-        toName: profile.display_name || "there",
+        toName: nameForEmail(profile.display_name),
         eventTitle: event.title,
         closesOn,
         photoLimit: PHOTO_LIMIT,

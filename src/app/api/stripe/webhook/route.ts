@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
-import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
 import { siteLink } from "@/lib/site";
-import {
-  getProfileEmailRecipient,
-  sendPaymentConfirmedEmail,
-} from "@/lib/brevo";
-import { TIME_ZONE } from "@/lib/rules";
+import { getProfileEmailRecipient, sendPaymentConfirmedEmail, nameForEmail, placeForEmail } from "@/lib/brevo";
+import { formatDate } from "@/lib/format";
+import { rsvpAmount } from "@/lib/rules";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(request: Request) {
   const body = await request.text();
@@ -57,10 +55,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true });
   }
 
-  const admin = createAdminClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
+  const admin = createAdminClient();
 
   // Idempotency: if already paid, do nothing
   const { data: rsvp } = await admin
@@ -112,22 +107,15 @@ export async function POST(request: Request) {
     if (recipient && eventRow) {
       await sendPaymentConfirmedEmail({
         toEmail: recipient.email,
-        toName: recipient.name ?? "there",
+        toName: nameForEmail(recipient.name),
         eventTitle: eventRow.title,
         eventDate: eventRow.starts_at
-          ? new Date(eventRow.starts_at).toLocaleString("en-CA", {
-              timeZone: TIME_ZONE,
-              dateStyle: "full",
-              timeStyle: "short",
-            })
+          ? formatDate(eventRow.starts_at, "fullDateTime")
           : "",
-        eventLocation:
-          eventRow.location_type === "online"
-            ? "Online"
-            : eventRow.location ?? "",
+        eventLocation: placeForEmail(eventRow.location_type, eventRow.location),
         eventUrl: siteLink(`/events/${eventId}`, recipient.locale),
         totalCents:
-          (eventRow.price_cad ?? 0) * 100 * (1 + (rsvp.plus_ones ?? 0)),
+          rsvpAmount(eventRow.price_cad ?? 0, rsvp.plus_ones) * 100,
         guestName:
           rsvp.plus_ones > 0 ? rsvp.plus_one_name : null,
         // Paid by card through Stripe, so the email must not say the organizer confirmed it.

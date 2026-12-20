@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/stripe";
-import { getProfileEmailRecipient, sendPaymentConfirmedEmail, sendPaymentReportedEmail, sendRefundConfirmedEmail } from "@/lib/brevo";
+import { getProfileEmailRecipient, sendPaymentConfirmedEmail, sendPaymentReportedEmail, sendRefundConfirmedEmail, nameForEmail, placeForEmail } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
-import { TIME_ZONE } from "@/lib/rules";
+import { formatDate, formatCad } from "@/lib/format";
+import { rsvpAmount } from "@/lib/rules";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -50,7 +51,7 @@ export async function POST(request: Request, { params }: Props) {
   // $40 ticket -> $38.54 back, $80 guest ticket -> $77.38 back.
   if (action === "refund" && rsvp.stripe_payment_intent_id) {
     try {
-      const totalCents = (eventInfo?.price_cad ?? 0) * 100 * (1 + (rsvp.plus_ones ?? 0));
+      const totalCents = rsvpAmount(eventInfo?.price_cad ?? 0, rsvp.plus_ones) * 100;
       const feeCents = Math.round(totalCents * 0.029 + 30);
       const refundAmountCents = totalCents - feeCents;
       await stripe.refunds.create({
@@ -75,12 +76,12 @@ export async function POST(request: Request, { params }: Props) {
       if (recipient) {
         await sendRefundConfirmedEmail({
           toEmail: recipient.email,
-          toName: recipient.name ?? "there",
+          toName: nameForEmail(recipient.name),
           eventTitle: eventInfo?.title ?? "NATEA event",
           eventDate: eventInfo?.starts_at
-            ? new Date(eventInfo.starts_at).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" })
+            ? formatDate(eventInfo.starts_at, "fullDateTime")
             : "",
-          amount: `$${(eventInfo?.price_cad ?? 0) * (1 + (rsvp.plus_ones ?? 0))} CAD`,
+          amount: formatCad(rsvpAmount(eventInfo?.price_cad ?? 0, rsvp.plus_ones)),
           refundEmail: attendeeProfile?.etransfer_email ?? null,
         });
       }
@@ -97,16 +98,16 @@ export async function POST(request: Request, { params }: Props) {
       try {
         await sendPaymentReportedEmail({
           toEmail: organizer.email,
-          toName: organizer.name ?? "there",
+          toName: nameForEmail(organizer.name),
           attendeeName: attendee.data?.display_name || "An attendee",
           eventTitle,
           eventDate: eventInfo?.starts_at
-            ? new Date(eventInfo.starts_at).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" })
+            ? formatDate(eventInfo.starts_at, "fullDateTime")
             : "",
-          totalCents: (eventInfo?.price_cad ?? 0) * 100 * (1 + (rsvp.plus_ones ?? 0)),
+          totalCents: rsvpAmount(eventInfo?.price_cad ?? 0, rsvp.plus_ones) * 100,
           guestName: rsvp.plus_ones > 0 ? rsvp.plus_one_name : null,
           deadline: eventInfo?.payment_deadline
-            ? new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, dateStyle: "medium", timeStyle: "short" }).format(new Date(eventInfo.payment_deadline))
+            ? formatDate(eventInfo.payment_deadline, "dateTime")
             : "the event deadline",
           reviewUrl: siteLink("/my-events?tab=organizing", organizer.locale),
         });
@@ -122,14 +123,14 @@ export async function POST(request: Request, { params }: Props) {
       if (recipient) {
         await sendPaymentConfirmedEmail({
           toEmail: recipient.email,
-          toName: recipient.name ?? "there",
+          toName: nameForEmail(recipient.name),
           eventTitle: eventInfo?.title ?? "NATEA event",
           eventDate: eventInfo?.starts_at
-            ? new Date(eventInfo.starts_at).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" })
+            ? formatDate(eventInfo.starts_at, "fullDateTime")
             : "",
-          eventLocation: eventInfo?.location_type === "online" ? "Online" : (eventInfo?.location ?? ""),
+          eventLocation: placeForEmail(eventInfo?.location_type, eventInfo?.location),
           eventUrl: siteLink(`/events/${id}`, recipient.locale),
-          totalCents: (eventInfo?.price_cad ?? 0) * 100 * (1 + (rsvp.plus_ones ?? 0)),
+          totalCents: rsvpAmount(eventInfo?.price_cad ?? 0, rsvp.plus_ones) * 100,
           guestName: rsvp.plus_ones > 0 ? rsvp.plus_one_name : null,
         });
       }

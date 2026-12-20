@@ -3,32 +3,16 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { EventForm } from "@/components/EventForm";
 import { createClient } from "@/lib/supabase/server";
-import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { DeleteEventButton } from "@/components/DeleteEventButton";
 import { CancelEventButton } from "@/components/CancelEventButton";
 import { connection } from "next/server";
-import { TIME_ZONE, DEFAULT_EVENT_LENGTH_MS } from "@/lib/rules";
+import { DEFAULT_EVENT_LENGTH_MS } from "@/lib/rules";
+import { toTorontoInputValue } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
 export const instant = false;
-
-// Format a UTC timestamp as a Toronto-local "YYYY-MM-DDTHH:mm" string
-// for datetime-local inputs. Must use America/Toronto explicitly —
-// the server runs in UTC, so getTimezoneOffset() would give the wrong time.
-function toTorontoInput(value: string | Date): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(value));
-  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
-}
 
 export default async function EditEventPage({ params }: Props) {
   const { locale, id } = await params;
@@ -40,7 +24,7 @@ export default async function EditEventPage({ params }: Props) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/login`);
   const [{ data: event }, { data: profile }] = await Promise.all([
-    createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!).from("events").select("id, title, category, starts_at, ends_at, location, location_type, meeting_url, price_cad, capacity, etransfer_email, payment_deadline, description, agenda, status, image_url, organizer_id, included_text, what_to_bring")
+    createAdminClient().from("events").select("id, title, category, starts_at, ends_at, location, location_type, meeting_url, price_cad, capacity, etransfer_email, payment_deadline, description, agenda, status, image_url, organizer_id, included_text, what_to_bring")
       .eq("id", id).maybeSingle(),
     supabase.from("profiles").select("role").eq("id", user.id).single(),
   ]);
@@ -60,11 +44,11 @@ export default async function EditEventPage({ params }: Props) {
     return <main className="grid min-h-screen place-items-center bg-bg2 px-5"><section className="w-full max-w-xl rounded-2xl border border-line bg-card p-8 text-center shadow-sm"><h1 className="display text-3xl font-extrabold">{t("notOrganizer")}</h1><p className="mt-4 text-muted">{t("notOrganizerDescription")}</p><Link href="/my-events" className="mt-8 inline-flex rounded-full bg-teal px-6 py-3.5 font-bold text-white">{t("backToMyEvents")}</Link></section></main>;
   }
 
-  const startsAt = toTorontoInput(event.starts_at);
+  const startsAt = toTorontoInputValue(event.starts_at);
   const endsAt = event.ends_at
-    ? toTorontoInput(event.ends_at)
-    : toTorontoInput(new Date(new Date(event.starts_at).getTime() + DEFAULT_EVENT_LENGTH_MS));
-  const localDeadline = event.payment_deadline ? toTorontoInput(event.payment_deadline) : null;
+    ? toTorontoInputValue(event.ends_at)
+    : toTorontoInputValue(new Date(new Date(event.starts_at).getTime() + DEFAULT_EVENT_LENGTH_MS));
+  const localDeadline = event.payment_deadline ? toTorontoInputValue(event.payment_deadline) : null;
   return <main className="min-h-screen bg-bg2 px-4 py-10 sm:px-6"><section className="mx-auto w-full max-w-2xl rounded-2xl border border-line bg-card p-8 md:p-12"><h1 className="display text-4xl font-extrabold">{t("title")}</h1><p className="mt-4 text-muted">{t("description")}</p><EventForm eventId={id} initial={{
       title: event.title, category: event.category, startsAt, endsAt, location: event.location,
       locationType: event.location_type ?? "in_person", meetingUrl: event.meeting_url ?? null, priceCad: event.price_cad, capacity: event.capacity, etransferEmail: event.etransfer_email, paymentDeadline: localDeadline, description: event.description, includedText: event.included_text ?? null, whatToBring: event.what_to_bring ?? null, agenda: event.agenda, status: event.status, imageUrl: event.image_url

@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { canEditEvent } from "@/lib/cohosts";
 import { getEventChoices } from "@/lib/choices";
 import { CHOICE_CATEGORY_NAME_MAX, CHOICE_DETAIL_NAME_MAX, CHOICE_OPTION_LABEL_MAX, CHOICE_MAX_CATEGORIES, CHOICE_MAX_OPTIONS, CHOICE_MAX_DETAILS, CHOICE_MAX_DETAIL_VALUES } from "@/lib/rules";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -16,12 +16,6 @@ type CategoryInput = { id?: unknown; name?: unknown; allowMultiple?: unknown; op
 type CleanDetail = { id?: string; name: string; required: boolean; values: { id?: string; label: string }[] };
 type CleanOption = { id?: string; label: string; details: CleanDetail[] };
 
-
-function getAdminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-  return createSupabaseClient(url, serviceKey);
-}
 
 function fail(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
@@ -91,7 +85,7 @@ export async function PUT(request: Request, { params }: Props) {
   const body = (await request.json().catch(() => null)) as { categories?: CategoryInput[]; cutoffAt?: unknown } | null;
   if (!body || !Array.isArray(body.categories)) return fail("Missing categories.");
 
-  const admin = getAdminClient();
+  const admin = createAdminClient();
   const { data: event } = await admin.from("events").select("id").eq("id", eventId).maybeSingle();
   if (!event) return fail("Event not found", 404);
   const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();

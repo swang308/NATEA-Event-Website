@@ -4,7 +4,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { AdminPhotoReview, type AdminPhotoLabels } from "@/components/AdminPhotoReview";
-import { getAdminClient, loadPhotos } from "@/lib/photos";
+import { loadPhotos } from "@/lib/photos";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -19,7 +20,7 @@ export default async function AdminPhotosPage({ params }: Props) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/${locale}/login`);
-  const admin = getAdminClient();
+  const admin = createAdminClient();
   const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
   if (profile?.role !== "admin") redirect(`/${locale}`);
 

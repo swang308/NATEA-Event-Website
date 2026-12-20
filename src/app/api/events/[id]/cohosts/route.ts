@@ -1,17 +1,11 @@
 import { NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { sendCohostInviteEmail } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
-import { TIME_ZONE } from "@/lib/rules";
+import { formatDate } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Props = { params: Promise<{ id: string }> };
-
-function getAdminClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-  return createSupabaseClient(url, serviceKey);
-}
 
 // POST — creator invites a co-host by email
 export async function POST(request: Request, { params }: Props) {
@@ -26,7 +20,7 @@ export async function POST(request: Request, { params }: Props) {
   }
   const invitedEmail = email.trim().toLowerCase();
 
-  const admin = getAdminClient();
+  const admin = createAdminClient();
   const { data: event } = await admin.from("events").select("id, title, starts_at, organizer_id").eq("id", eventId).maybeSingle();
   if (!event) return NextResponse.json({ error: "Event not found" }, { status: 404 });
   if (event.organizer_id !== user.id) {
@@ -48,7 +42,7 @@ export async function POST(request: Request, { params }: Props) {
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
   const { data: organizerProfile } = await admin.from("profiles").select("display_name, email").eq("id", user.id).maybeSingle();
-  const eventDate = new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, dateStyle: "medium", timeStyle: "short" }).format(new Date(event.starts_at));
+  const eventDate = formatDate(event.starts_at, "dateTime");
   const { data: invitedProfile } = profile?.id ? await admin.from("profiles").select("preferred_language").eq("id", profile.id).maybeSingle() : { data: null };
   const acceptUrl = siteLink(`/events/${eventId}/cohosts/accept?token=${cohost.invite_token}`, invitedProfile?.preferred_language);
 
@@ -77,7 +71,7 @@ export async function DELETE(request: Request, { params }: Props) {
   const { cohostId } = await request.json() as { cohostId?: string };
   if (!cohostId) return NextResponse.json({ error: "cohostId is required" }, { status: 400 });
 
-  const admin = getAdminClient();
+  const admin = createAdminClient();
   const { data: event } = await admin.from("events").select("organizer_id").eq("id", eventId).maybeSingle();
   if (!event || event.organizer_id !== user.id) {
     return NextResponse.json({ error: "Only the creator can remove co-hosts" }, { status: 403 });

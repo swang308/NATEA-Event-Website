@@ -1,6 +1,7 @@
 type EmailRecipient = { email: string; name?: string; locale?: string };
-import { createClient } from "@supabase/supabase-js";
+import { getAdminClientOrNull } from "@/lib/supabase/admin";
 import { getSiteUrl } from "@/lib/site";
+import { formatCadCents } from "@/lib/format";
 
 // Makes text safe to put inside email HTML. A name like "<b>Hi</b>" then shows as plain text instead of being treated as HTML.
 export function escapeHtml(value: string | number | null | undefined): string {
@@ -25,6 +26,24 @@ const EMAIL_BOTTOM = `  <div style="border-top: 1px solid #eeeeee; padding: 20px
   </div>
 </div>`;
 
+// The teal button used in every email (a centred line with one link).
+const EMAIL_BUTTON_STYLE = "display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;";
+function emailButton(url: string, label: string): string {
+  return `<p style="margin: 28px 0; text-align: center;">
+      <a href="${escapeHtml(url)}" style="${EMAIL_BUTTON_STYLE}">${escapeHtml(label)}</a>
+    </p>`;
+}
+
+// The name in "Hi …," when a person has no name saved.
+export function nameForEmail(name: string | null | undefined): string {
+  return name?.trim() || "there";
+}
+
+// How an event's place reads in emails: "Online" for online events, otherwise the address.
+export function placeForEmail(locationType: string | null | undefined, location: string | null | undefined): string {
+  return locationType === "online" ? "Online" : (location ?? "");
+}
+
 export async function sendBrevoEmail(subject: string, recipients: EmailRecipient[], htmlContent: string) {
   const apiKey = process.env.BREVO_API_KEY;
   const senderEmail = process.env.BREVO_SENDER_EMAIL;
@@ -42,33 +61,27 @@ export async function sendBrevoEmail(subject: string, recipients: EmailRecipient
 }
 
 export async function sendPublishedEventAnnouncement(title: string, description: string, location: string) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) {
+  const adminClient = getAdminClientOrNull();
+  if (!adminClient) {
     console.warn("Brevo announcement skipped: Supabase service-role configuration is missing.");
     return;
   }
-  const adminClient = createClient(url, serviceKey);
   const { data: subscribers, error } = await adminClient.from("newsletter_subscribers").select("email, name");
   if (error) throw new Error(`Unable to load announcement subscribers: ${error.message}`);
   await sendBrevoEmail(`New NATEA event: ${title}`, (subscribers ?? []).map((subscriber) => ({ email: subscriber.email, name: subscriber.name ?? undefined })), `<h2>${escapeHtml(title)}</h2><p>${escapeHtml(description)}</p><p>${escapeHtml(location)}</p>`);
 }
 
 export async function getAdminEmailRecipients(): Promise<EmailRecipient[]> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) return [];
-  const adminClient = createClient(url, serviceKey);
+  const adminClient = getAdminClientOrNull();
+  if (!adminClient) return [];
   const { data: admins, error } = await adminClient.from("profiles").select("email, display_name, preferred_language").eq("role", "admin");
   if (error) throw new Error(`Unable to load admin recipients: ${error.message}`);
   return (admins ?? []).map((admin) => ({ email: admin.email, name: admin.display_name, locale: admin.preferred_language }));
 }
 
 export async function getProfileEmailRecipient(userId: string): Promise<EmailRecipient | null> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) return null;
-  const adminClient = createClient(url, serviceKey);
+  const adminClient = getAdminClientOrNull();
+  if (!adminClient) return null;
   const { data: profile, error } = await adminClient.from("profiles").select("email, display_name, preferred_language").eq("id", userId).maybeSingle();
   if (error) throw new Error(`Unable to load profile recipient: ${error.message}`);
   return profile ? { email: profile.email, name: profile.display_name, locale: profile.preferred_language } : null;
@@ -100,9 +113,7 @@ export async function sendPaymentReminderEmail({
       ? `<p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Send the e-Transfer to: <strong>${escapeHtml(etransferEmail)}</strong></p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">After you send it, open the event page and click <strong>“I've sent it”</strong>.</p>`
       : `<p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">The e-Transfer email is on the event page.</p>`}
-    <p style="margin: 28px 0; text-align: center;">
-      <a href="${escapeHtml(eventUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">View event</a>
-    </p>
+    ${emailButton(eventUrl, "View event")}
   </div>
 ${EMAIL_BOTTOM}`;
 
@@ -133,7 +144,7 @@ export async function sendRsvpConfirmationEmail({
   etransferEmail: string | null;
   deadline: string | null;
 }) {
-  const total = `$${(totalCents / 100).toFixed(2)} CAD`;
+  const total = formatCadCents(totalCents);
   const isPaidEvent = totalCents > 0;
   const paymentBlock = isPaidEvent
     ? `<p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">Please send <strong>${escapeHtml(total)}</strong> by e-Transfer to <strong>${escapeHtml(etransferEmail ?? "the organizer")}</strong>${deadline ? ` by <strong>${escapeHtml(deadline)}</strong>` : ""}.</p>
@@ -151,9 +162,7 @@ export async function sendRsvpConfirmationEmail({
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📍 ${escapeHtml(eventLocation)}</p>
     ${guestBlock}
     ${paymentBlock}
-    <p style="margin: 28px 0; text-align: center;">
-      <a href="${escapeHtml(eventUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">View event</a>
-    </p>
+    ${emailButton(eventUrl, "View event")}
   </div>
 ${EMAIL_BOTTOM}`;
 
@@ -181,7 +190,7 @@ export async function sendPaymentConfirmedEmail({
   guestName: string | null;
   method?: "card" | "e-transfer";
 }) {
-  const total = `$${(totalCents / 100).toFixed(2)} CAD`;
+  const total = formatCadCents(totalCents);
   // Card payments are confirmed automatically by Stripe; e-Transfers are confirmed by the organizer.
   const confirmation =
     method === "card"
@@ -198,9 +207,7 @@ export async function sendPaymentConfirmedEmail({
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📅 ${escapeHtml(eventDate)}</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📍 ${escapeHtml(eventLocation)}</p>
     ${guestBlock}
-    <p style="margin: 28px 0; text-align: center;">
-      <a href="${escapeHtml(eventUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">View event</a>
-    </p>
+    ${emailButton(eventUrl, "View event")}
   </div>
 ${EMAIL_BOTTOM}`;
 
@@ -228,7 +235,7 @@ export async function sendPaymentReportedEmail({
   deadline: string;
   reviewUrl: string;
 }) {
-  const total = `$${(totalCents / 100).toFixed(2)} CAD`;
+  const total = formatCadCents(totalCents);
   const guestBlock = guestName
     ? `<p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">Guest: <strong>${escapeHtml(guestName)}</strong></p>`
     : "";
@@ -240,9 +247,7 @@ export async function sendPaymentReportedEmail({
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📅 ${escapeHtml(eventDate)}</p>
     ${guestBlock}
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Please review and confirm the e-Transfer before the deadline of <strong>${escapeHtml(deadline)}</strong>.</p>
-    <p style="margin: 28px 0; text-align: center;">
-      <a href="${escapeHtml(reviewUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">Review payment confirmations</a>
-    </p>
+    ${emailButton(reviewUrl, "Review payment confirmations")}
   </div>
 ${EMAIL_BOTTOM}`;
 
@@ -277,9 +282,7 @@ export async function sendEventReminderEmail({
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📅 ${escapeHtml(eventDate)}</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📍 ${escapeHtml(eventLocation)}</p>
     ${guestBlock}
-    <p style="margin: 28px 0; text-align: center;">
-      <a href="${escapeHtml(eventUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">View event</a>
-    </p>
+    ${emailButton(eventUrl, "View event")}
   </div>
 ${EMAIL_BOTTOM}`;
 
@@ -306,9 +309,7 @@ export async function sendPhotoInviteEmail({
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">Thanks for coming — share your photos!</h2>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, thank you for joining <strong>${escapeHtml(eventTitle)}</strong>. You can now upload up to ${escapeHtml(photoLimit)} photos from the event.</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Open My events, find this event, and add your photos there. Uploads are open until ${escapeHtml(closesOn)}. An admin looks through the photos before they appear in the public Gallery.</p>
-    <p style="margin: 28px 0; text-align: center;">
-      <a href="${escapeHtml(myEventsUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">Upload my photos</a>
-    </p>
+    ${emailButton(myEventsUrl, "Upload my photos")}
   </div>
 ${EMAIL_BOTTOM}`;
 
@@ -346,9 +347,7 @@ export async function sendChoicesFormEmail({
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">📅 ${escapeHtml(eventDate)}</p>
     ${cutoffLine}
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Log in to your NATEA account, then fill in the short form.</p>
-    <p style="margin: 28px 0; text-align: center;">
-      <a href="${escapeHtml(choicesUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">Choose now</a>
-    </p>
+    ${emailButton(choicesUrl, "Choose now")}
     <p style="font-size: 13px; line-height: 1.6; color: #888888; margin: 0;">If the page asks you to log in, log in first, then open My events and tap “Choose now”.</p>
   </div>
 ${EMAIL_BOTTOM}`;
@@ -375,9 +374,7 @@ export async function sendRsvpRemovedEmail({
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">Your spot was released: ${escapeHtml(eventTitle)}</h2>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, we didn't receive your payment for <strong>${escapeHtml(eventTitle)}</strong> (${escapeHtml(eventDate)}), so the organizer released your spot for someone else.</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">If you think this is a mistake, or you already paid, please contact the organizer. If there are still spots, you can RSVP again on the event page.</p>
-    <p style="margin: 28px 0; text-align: center;">
-      <a href="${escapeHtml(eventUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">View event</a>
-    </p>
+    ${emailButton(eventUrl, "View event")}
   </div>
 ${EMAIL_BOTTOM}`;
 
@@ -411,9 +408,7 @@ export async function sendWaitlistPromotedEmail({
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, a spot opened up and you've been moved off the waitlist. ${nextStep}</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📅 ${escapeHtml(eventDate)}</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📍 ${escapeHtml(eventLocation)}</p>
-    <p style="margin: 28px 0; text-align: center;">
-      <a href="${escapeHtml(eventUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">View event</a>
-    </p>
+    ${emailButton(eventUrl, "View event")}
   </div>
 ${EMAIL_BOTTOM}`;
 
@@ -446,7 +441,7 @@ export async function sendRefundRequestedEmail({
     <h2 style="font-size: 22px; margin: 0 0 16px;">Refund requested: ${escapeHtml(eventTitle)}</h2>
     <p style="font-size: 15px; line-height: 1.6;">Hi ${escapeHtml(toName)}, <strong>${escapeHtml(attendeeName)}</strong> (${escapeHtml(attendeeEmail)}) requested a refund of <strong>${escapeHtml(amount)}</strong> for <strong>${escapeHtml(eventTitle)}</strong> (${escapeHtml(eventDate)}).</p>
     <p style="font-size: 15px; line-height: 1.6;">Please send the refund by e-Transfer to: <strong>${escapeHtml(refundEmail)}</strong></p>
-    <p style="margin: 28px 0; text-align: center;"><a href="${escapeHtml(reviewUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">Review refund</a></p>
+    ${emailButton(reviewUrl, "Review refund")}
   </div>
 ${EMAIL_BOTTOM}`;
   await sendBrevoEmail(`Refund requested: ${eventTitle}`, [{ email: toEmail, name: toName }], html);
@@ -473,7 +468,7 @@ export async function sendEventApprovalEmail({
   capacity: number;
   reviewUrl: string;
 }) {
-  const price = priceCents === 0 ? "Free" : `$${(priceCents / 100).toFixed(2)} CAD`;
+  const price = priceCents === 0 ? "Free" : formatCadCents(priceCents);
   const html = `${EMAIL_TOP}
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">New event awaiting approval: ${escapeHtml(eventTitle)}</h2>
@@ -482,9 +477,7 @@ export async function sendEventApprovalEmail({
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📅 ${escapeHtml(eventDate)}</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 8px;">📍 ${escapeHtml(eventLocation)}</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">${escapeHtml(price)} · Capacity: ${escapeHtml(capacity)}</p>
-    <p style="margin: 28px 0; text-align: center;">
-      <a href="${escapeHtml(reviewUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">Review event</a>
-    </p>
+    ${emailButton(reviewUrl, "Review event")}
   </div>
 ${EMAIL_BOTTOM}`;
 
@@ -514,9 +507,7 @@ export async function sendRsvpCancelledEmail({
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">RSVP cancelled: ${escapeHtml(eventTitle)}</h2>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, <strong>${escapeHtml(attendeeName)}</strong> (${escapeHtml(attendeeEmail)}) cancelled their RSVP for <strong>${escapeHtml(eventTitle)}</strong> (${escapeHtml(eventDate)}).${wasPaid ? " They requested a refund — see the separate refund email for their e-Transfer address." : " No refund is needed."}</p>
-    <p style="margin: 28px 0; text-align: center;">
-      <a href="${escapeHtml(eventUrl)}" style="display: inline-block; background: #2ea6b5; color: #ffffff; text-decoration: none; font-weight: bold; font-size: 15px; padding: 14px 32px; border-radius: 999px;">View event</a>
-    </p>
+    ${emailButton(eventUrl, "View event")}
   </div>
 ${EMAIL_BOTTOM}`;
 

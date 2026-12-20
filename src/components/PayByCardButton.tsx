@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { formatCadCents } from "@/lib/format";
 
 type Props = {
   eventId: string;
@@ -49,7 +50,7 @@ export default function PayByCardButton({
       >
         {working
           ? labels.payByCardWorking
-          : `${labels.payByCard} — $${(totalCents / 100).toFixed(2)} CAD`}
+          : `${labels.payByCard} — ${formatCadCents(totalCents)}`}
       </button>
       {error && (
         <p className="mt-2 text-sm text-red-600">{error}</p>

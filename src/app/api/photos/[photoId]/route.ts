@@ -1,15 +1,15 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getAdminClient } from "@/lib/photos";
 import { PHOTO_BUCKET } from "@/lib/rules";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Props = { params: Promise<{ photoId: string }> };
 
 async function whoIsAsking() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { user: null, isAdmin: false, admin: getAdminClient() };
-  const admin = getAdminClient();
+  if (!user) return { user: null, isAdmin: false, admin: createAdminClient() };
+  const admin = createAdminClient();
   const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
   return { user, isAdmin: profile?.role === "admin", admin };
 }

@@ -1,4 +1,4 @@
-import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_EVENT_LENGTH_MS, PHOTO_BUCKET, PHOTO_LINK_SECONDS, PHOTO_UPLOAD_WINDOW_MS, PHOTOS_PER_PERSON, PHOTO_STUCK_UPLOAD_MS, ATTENDING_STATUSES } from "@/lib/rules";
 
 export type PhotoStatus = "uploading" | "pending" | "approved" | "hidden";
@@ -13,10 +13,6 @@ export type PhotoItem = {
   byName: string;
   createdAt: string;
 };
-
-export function getAdminClient(): SupabaseClient {
-  return createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
-}
 
 // When an event ends (its end time, or 2 hours after it starts if no end time was set).
 export function eventEndTime(event: { starts_at: string; ends_at?: string | null }): Date {

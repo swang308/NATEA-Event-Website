@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { canEditEvent } from "@/lib/cohosts";
-import { sendRsvpRemovedEmail } from "@/lib/brevo";
+import { sendRsvpRemovedEmail, nameForEmail } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
-import { TIME_ZONE } from "@/lib/rules";
+import { formatDate } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -23,7 +23,7 @@ export async function POST(request: Request, { params }: Props) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return fail("Not signed in", 401);
 
-  const admin = createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const admin = createAdminClient();
   const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const allowed = profile?.role === "admin" || (await canEditEvent(admin, eventId, user.id));
   if (!allowed) return fail("Only the organizer or a co-host can remove people.", 403);
@@ -45,9 +45,9 @@ export async function POST(request: Request, { params }: Props) {
     if (person?.email) {
       await sendRsvpRemovedEmail({
         toEmail: person.email,
-        toName: person.display_name || "there",
+        toName: nameForEmail(person.display_name),
         eventTitle: event.title,
-        eventDate: new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" }).format(new Date(event.starts_at)),
+        eventDate: formatDate(event.starts_at, "fullDateTime"),
         eventUrl: siteLink(`/events/${event.id}`, person.preferred_language),
       });
     }

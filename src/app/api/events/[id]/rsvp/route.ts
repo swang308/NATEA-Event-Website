@@ -1,23 +1,24 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { sendRsvpConfirmationEmail, sendRefundRequestedEmail, sendRsvpCancelledEmail, sendCancelConfirmationEmail } from "@/lib/brevo";
-import { createClient as createAdminClient } from "@supabase/supabase-js";
+import { sendRsvpConfirmationEmail, sendRefundRequestedEmail, sendRsvpCancelledEmail, sendCancelConfirmationEmail, nameForEmail, placeForEmail } from "@/lib/brevo";
 import { clearChoicesForRsvp } from "@/lib/choices";
 import { siteLink } from "@/lib/site";
-import { TIME_ZONE, registrationClosed } from "@/lib/rules";
+import { registrationClosed, rsvpAmount } from "@/lib/rules";
+import { formatDate, formatCad } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Props = { params: Promise<{ id: string }> };
 
 async function notifyOrganizerOfCancel(eventId: string, userId: string, userEmail: string | null, wasPaid: boolean, refundEmail: string | null = null) {
   try {
-    const adminClient = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+    const adminClient = createAdminClient();
     const { data: event } = await adminClient.from("events").select("title, organizer_id, starts_at").eq("id", eventId).single();
     const { data: attendee } = await adminClient.from("profiles").select("email, display_name").eq("id", userId).maybeSingle();
     const { data: organizer } = await adminClient.from("profiles").select("email, display_name, preferred_language").eq("id", event?.organizer_id).maybeSingle();
-    const eventDate = event ? new Date(event.starts_at).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" }) : "";
+    const eventDate = event ? formatDate(event.starts_at, "fullDateTime") : "";
     if (event && organizer?.email) {
       await sendRsvpCancelledEmail({
-        toEmail: organizer.email, toName: organizer.display_name ?? "there",
+        toEmail: organizer.email, toName: nameForEmail(organizer.display_name),
         attendeeName: attendee?.display_name ?? "An attendee",
         attendeeEmail: attendee?.email ?? userEmail ?? "",
         eventTitle: event.title, eventDate, wasPaid,
@@ -27,7 +28,7 @@ async function notifyOrganizerOfCancel(eventId: string, userId: string, userEmai
     const attendeeEmail = attendee?.email ?? userEmail;
     if (event && attendeeEmail) {
       await sendCancelConfirmationEmail({
-        toEmail: attendeeEmail, toName: attendee?.display_name ?? "there",
+        toEmail: attendeeEmail, toName: nameForEmail(attendee?.display_name),
         eventTitle: event.title, eventDate, wasPaid, refundEmail,
       });
     }
@@ -61,10 +62,7 @@ export async function POST(request: Request, { params }: Props) {
   // Count with the admin client (bypasses RLS) so the count sees ALL
   // RSVPs, not just the current user's own rows — otherwise a full
   // event looks empty and overbooks.
-  const adminClient = createAdminClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
+  const adminClient = createAdminClient();
   const { data: existingRsvps } = await adminClient
     .from("rsvps")
     .select("plus_ones, payment_status")
@@ -118,15 +116,15 @@ export async function POST(request: Request, { params }: Props) {
     if (attendeeEmail) {
       await sendRsvpConfirmationEmail({
         toEmail: attendeeEmail,
-        toName: attendeeProfile?.display_name ?? "there",
+        toName: nameForEmail(attendeeProfile?.display_name),
         eventTitle: event.title,
-        eventDate: new Date(event.starts_at).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" }),
-        eventLocation: event.location_type === "online" ? "Online" : event.location,
+        eventDate: formatDate(event.starts_at, "fullDateTime"),
+        eventLocation: placeForEmail(event.location_type, event.location),
         eventUrl: siteLink(`/events/${event.id}`, attendeeProfile?.preferred_language),
         totalCents: event.price_cad * 100 * (1 + plusOnes),
         guestName: plusOnes > 0 ? plusOneName : null,
         etransferEmail: organizerProfile?.etransfer_email ?? organizerProfile?.email ?? null,
-        deadline: event.payment_deadline ? new Date(event.payment_deadline).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" }) : null,
+        deadline: event.payment_deadline ? formatDate(event.payment_deadline, "fullDateTime") : null,
       });
     }
   } catch (emailError) {
@@ -182,17 +180,17 @@ export async function PATCH(request: Request, { params }: Props) {
       .eq("user_id", user.id);
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     try {
-      const adminClient = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+      const adminClient = createAdminClient();
       const { data: event } = await adminClient.from("events").select("title, organizer_id, price_cad, starts_at").eq("id", id).single();
       const { data: attendee } = await adminClient.from("profiles").select("email, display_name").eq("id", user.id).maybeSingle();
       const { data: organizer } = await adminClient.from("profiles").select("email, display_name, preferred_language").eq("id", event?.organizer_id).maybeSingle();
       if (event && organizer?.email) {
         await sendRefundRequestedEmail({
-          toEmail: organizer.email, toName: organizer.display_name ?? "there",
+          toEmail: organizer.email, toName: nameForEmail(organizer.display_name),
           attendeeName: attendee?.display_name ?? "An attendee", attendeeEmail: attendee?.email ?? user.email ?? "",
           refundEmail, eventTitle: event.title,
-          eventDate: new Date(event.starts_at).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" }),
-          amount: `$${event.price_cad * (1 + (rsvp.plus_ones ?? 0))} CAD`,
+          eventDate: formatDate(event.starts_at, "fullDateTime"),
+          amount: formatCad(rsvpAmount(event.price_cad, rsvp.plus_ones)),
           reviewUrl: siteLink("/my-events?tab=organizing", organizer.preferred_language),
         });
       }
@@ -200,9 +198,9 @@ export async function PATCH(request: Request, { params }: Props) {
       const attendeeEmail = attendee?.email ?? user.email;
       if (event && attendeeEmail) {
         await sendCancelConfirmationEmail({
-          toEmail: attendeeEmail, toName: attendee?.display_name ?? "there",
+          toEmail: attendeeEmail, toName: nameForEmail(attendee?.display_name),
           eventTitle: event.title,
-          eventDate: new Date(event.starts_at).toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" }),
+          eventDate: formatDate(event.starts_at, "fullDateTime"),
           wasPaid: true, refundEmail,
         });
       }

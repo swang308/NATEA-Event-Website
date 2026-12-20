@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { getAdminEmailRecipients, sendEventApprovalEmail, sendPublishedEventAnnouncement } from "@/lib/brevo";
+import { getAdminEmailRecipients, sendEventApprovalEmail, sendPublishedEventAnnouncement, nameForEmail, placeForEmail } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
-import { TIME_ZONE, DEFAULT_EVENT_LENGTH_MS, DEFAULT_PAYMENT_DEADLINE_BEFORE_MS, EVENT_TITLE_MAX } from "@/lib/rules";
+import { DEFAULT_EVENT_LENGTH_MS, DEFAULT_PAYMENT_DEADLINE_BEFORE_MS, EVENT_TITLE_MAX } from "@/lib/rules";
+import { formatDate } from "@/lib/format";
 
 const categories = new Set(["Workshop", "Panel", "Social", "Study Group"]);
 const statuses = new Set(["draft", "pending", "published"]);
@@ -168,15 +169,15 @@ async function notifyAdminsOfSubmission({
   capacity: number;
 }) {
   const admins = await getAdminEmailRecipients();
-  const eventDate = startsAt.toLocaleString("en-CA", { timeZone: TIME_ZONE, dateStyle: "full", timeStyle: "short" });
+  const eventDate = formatDate(startsAt, "fullDateTime");
   for (const admin of admins) {
     await sendEventApprovalEmail({
       toEmail: admin.email,
-      toName: admin.name ?? "there",
+      toName: nameForEmail(admin.name),
       organizerName,
       eventTitle: title,
       eventDate,
-      eventLocation: locationType === "online" ? "Online" : location,
+      eventLocation: placeForEmail(locationType, location),
       priceCents: priceCad * 100,
       capacity,
       reviewUrl: siteLink("/admin/events", admin.locale),

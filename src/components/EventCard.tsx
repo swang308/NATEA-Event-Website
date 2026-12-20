@@ -1,6 +1,6 @@
 import { Link } from "@/i18n/navigation";
 import type { PublicEvent } from "@/lib/events";
-import { TIME_ZONE } from "@/lib/rules";
+import { dateFormatter, formatDate } from "@/lib/format";
 
 export type EventCardLabels = {
   online: string;
@@ -27,19 +27,8 @@ const colors = {
 };
 
 export function EventCard({ event, locale, labels }: Props) {
-  const date = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", {
-    timeZone: TIME_ZONE,
-    month: "short",
-    day: "numeric",
-    weekday: "short",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(event.starts_at));
-  const dateParts = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", {
-    timeZone: TIME_ZONE,
-    month: "short",
-    day: "2-digit",
-  }).formatToParts(new Date(event.starts_at));
+  const date = formatDate(event.starts_at, { month: "short", day: "numeric", weekday: "short", hour: "numeric", minute: "2-digit" }, locale);
+  const dateParts = dateFormatter({ month: "short", day: "2-digit" }, locale).formatToParts(new Date(event.starts_at));
 
   const day = dateParts.find((part) => part.type === "day")?.value;
   const month = dateParts.find((part) => part.type === "month")?.value.toUpperCase();

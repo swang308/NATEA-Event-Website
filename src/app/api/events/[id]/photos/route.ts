@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { attendedEvent, countMyPhotos, getAdminClient, PHOTO_LIMIT, photoUploadWindow } from "@/lib/photos";
+import { attendedEvent, countMyPhotos, PHOTO_LIMIT, photoUploadWindow } from "@/lib/photos";
 import { PHOTO_BUCKET, PHOTO_MAX_BYTES } from "@/lib/rules";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -25,7 +26,7 @@ export async function POST(request: Request, { params }: Props) {
   if (!TYPES[contentType]) return fail("Please choose a JPG, PNG or WebP photo.");
   if (size <= 0 || size > PHOTO_MAX_BYTES) return fail("This photo is too big. Please choose a smaller one.");
 
-  const admin = getAdminClient();
+  const admin = createAdminClient();
   const { data: event } = await admin.from("events").select("id, status, starts_at, ends_at").eq("id", eventId).maybeSingle();
   if (!event || event.status !== "published") return fail("Event not found", 404);
 

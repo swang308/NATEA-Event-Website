@@ -1,19 +1,18 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
 import { sendPaymentReminderEmail } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
-import { TIME_ZONE, REMINDER_WINDOW_MS } from "@/lib/rules";
+import { REMINDER_WINDOW_MS, rsvpAmount } from "@/lib/rules";
+import { formatDate, formatCad } from "@/lib/format";
+import { getAdminClientOrNull } from "@/lib/supabase/admin";
+import { isCronRequest } from "@/lib/cron";
 
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
+  if (!isCronRequest(request)) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !serviceKey) return NextResponse.json({ error: "Server email configuration is incomplete." }, { status: 500 });
-  const supabase = createClient(url, serviceKey);
+  const supabase = getAdminClientOrNull();
+  if (!supabase) return NextResponse.json({ error: "Server database configuration is incomplete." }, { status: 500 });
   const now = new Date();
   const windowEnd = new Date(now.getTime() + REMINDER_WINDOW_MS);
   const { data: events, error: eventError } = await supabase.from("events").select("id, title, price_cad, etransfer_email, payment_deadline, organizer_id").eq("status", "published").gt("payment_deadline", now.toISOString()).lte("payment_deadline", windowEnd.toISOString());
@@ -34,8 +33,8 @@ export async function GET(request: Request) {
         toName: profile.display_name,
         eventTitle: event.title,
         // The amount includes their guest, if they bring one.
-        amount: `$${event.price_cad * (1 + (rsvp.plus_ones ?? 0))} CAD`,
-        deadline: new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE }).format(new Date(event.payment_deadline)),
+        amount: formatCad(rsvpAmount(event.price_cad, rsvp.plus_ones)),
+        deadline: formatDate(event.payment_deadline, "dateTime"),
         eventUrl: siteLink(`/events/${event.id}`, profile.preferred_language),
         etransferEmail,
       });

@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { canEditEvent } from "@/lib/cohosts";
-import { sendPaymentReminderEmail } from "@/lib/brevo";
+import { sendPaymentReminderEmail, nameForEmail } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
-import { PAYMENT_REMINDER_WAIT_MS, TIME_ZONE } from "@/lib/rules";
+import { PAYMENT_REMINDER_WAIT_MS, rsvpAmount } from "@/lib/rules";
+import { formatDate, formatCad } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -20,7 +21,7 @@ export async function POST(_request: Request, { params }: Props) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return fail("Not signed in", 401);
 
-  const admin = createSupabaseClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const admin = createAdminClient();
   const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const allowed = profile?.role === "admin" || (await canEditEvent(admin, eventId, user.id));
   if (!allowed) return fail("Only the organizer or a co-host can send this.", 403);
@@ -51,7 +52,7 @@ export async function POST(_request: Request, { params }: Props) {
   const { data: people } = await admin.from("profiles").select("id, email, display_name, preferred_language").in("id", rsvps.map((row) => row.user_id));
   const personById = new Map((people ?? []).map((row) => [row.id, row]));
   const deadlineText = event.payment_deadline
-    ? new Intl.DateTimeFormat("en-CA", { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE }).format(new Date(event.payment_deadline))
+    ? formatDate(event.payment_deadline, "dateTime")
     : "before the event";
 
   // The event's e-Transfer email, or else the organizer's.
@@ -69,9 +70,9 @@ export async function POST(_request: Request, { params }: Props) {
     try {
       await sendPaymentReminderEmail({
         toEmail: person.email,
-        toName: person.display_name || "there",
+        toName: nameForEmail(person.display_name),
         eventTitle: event.title,
-        amount: `$${event.price_cad * (1 + (rsvp.plus_ones ?? 0))} CAD`,
+        amount: formatCad(rsvpAmount(event.price_cad, rsvp.plus_ones)),
         deadline: deadlineText,
         eventUrl: siteLink(`/events/${event.id}`, person.preferred_language),
         etransferEmail,

@@ -38,5 +38,10 @@ export function siteLink(path: string, locale?: string | null): string {
   return `${getSiteUrl()}/${toSiteLocale(locale)}${cleanPath}`;
 }
 
+// A Google Maps search link for an address.
+export function googleMapsSearchUrl(place: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+}
+
 // The NATEA LINE group. Can be changed with NEXT_PUBLIC_LINE_GROUP_URL in Vercel without touching the code.
 export const LINE_GROUP_URL = process.env.NEXT_PUBLIC_LINE_GROUP_URL || "https://line.me/ti/g/M8agqVHJnT";

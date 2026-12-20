@@ -2,9 +2,9 @@ import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { PhotoGrid, type PhotoViewerLabels } from "@/components/PhotoGrid";
-import { getAdminClient } from "@/lib/photos";
 import { loadAlbums } from "@/lib/gallery";
-import { TIME_ZONE } from "@/lib/rules";
+import { dateFormatter } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ view?: string }> };
 
@@ -18,9 +18,9 @@ export default async function GalleryPage({ params, searchParams }: Props) {
   await connection();
   setRequestLocale(locale);
   const t = await getTranslations("Gallery");
-  const albums = await loadAlbums(getAdminClient());
+  const albums = await loadAlbums(createAdminClient());
   const showAll = view === "all";
-  const dateFormat = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: TIME_ZONE, dateStyle: "medium" });
+  const dateFormat = dateFormatter("date", locale);
   const tab = (active: boolean) => `flex-1 rounded-lg px-4 py-1.5 text-center text-sm font-bold transition ${active ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink"}`;
 
   return (

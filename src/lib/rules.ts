@@ -20,6 +20,11 @@ export const HOME_EVENTS_SHOWN = 6; // events listed on the home page
 // People who count as attending: they paid, or the event is free.
 export const ATTENDING_STATUSES = ["paid", "free"];
 
+// What one RSVP costs: the person plus their guest (a guest pays the same price).
+export function rsvpAmount(price: number, plusOnes?: number | null): number {
+  return price * (1 + (plusOnes ?? 0));
+}
+
 // New RSVPs close when the event starts, and (for paid events) when the payment deadline passes.
 export function registrationClosed(event: { starts_at: string; price_cad: number; payment_deadline?: string | null }, now = new Date()): boolean {
   if (new Date(event.starts_at) <= now) return true;

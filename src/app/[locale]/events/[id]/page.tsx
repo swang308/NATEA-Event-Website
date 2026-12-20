@@ -9,9 +9,10 @@ import { CopyButton } from "@/components/CopyButton";
 import { connection } from "next/server";
 import { CohostManager, type CohostLabels } from "@/components/CohostManager";
 import { getEventHosts } from "@/lib/cohosts";
-import { createClient as createAdminClient } from "@supabase/supabase-js";
-import { LINE_GROUP_URL, getSiteHost, siteLink } from "@/lib/site";
-import { TIME_ZONE, DEFAULT_EVENT_LENGTH_MS, registrationClosed } from "@/lib/rules";
+import { LINE_GROUP_URL, getSiteHost, siteLink, googleMapsSearchUrl } from "@/lib/site";
+import { DEFAULT_EVENT_LENGTH_MS, registrationClosed, rsvpAmount } from "@/lib/rules";
+import { formatDate, formatCad } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const instant = false;
 
@@ -40,17 +41,13 @@ export default async function EventDetailPage({ params }: Props) {
   const { data: attendees } = await supabase.from("public_event_attendees").select("display_name, avatar_url, avatar_emoji, payment_status, plus_ones, plus_one_name").eq("event_id", id).order("display_name");
   const { data: organizer } = await supabase.from("public_event_organizers").select("display_name, avatar_url").eq("event_id", id).maybeSingle();
   const isOrganizer = Boolean(user && event.organizer_id === user.id);
-  const admin = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const admin = createAdminClient();
   const hosts = await getEventHosts(admin, id);
   const isCohost = Boolean(user && hosts.some((h) => h.role === "cohost" && h.userId === user.id));
   const canEdit = isOrganizer || isCohost;
 
 
-  const date = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", {
-    timeZone: TIME_ZONE,
-    dateStyle: "full",
-    timeStyle: "short",
-  }).format(new Date(event.starts_at));
+  const date = formatDate(event.starts_at, "fullDateTime", locale);
   const eventStart = new Date(event.starts_at);
   const paymentDeadline = event.payment_deadline ? new Date(event.payment_deadline) : null;
   const eventEnd = event.ends_at ? new Date(event.ends_at) : new Date(eventStart.getTime() + DEFAULT_EVENT_LENGTH_MS);
@@ -58,10 +55,7 @@ export default async function EventDetailPage({ params }: Props) {
   const eventEnded = eventEnd <= new Date();
   const calendarStart = eventStart.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   const calendarEnd = eventEnd.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
-  const endTime = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", {
-    timeZone: TIME_ZONE,
-    timeStyle: "short",
-  }).format(eventEnd);
+  const endTime = formatDate(eventEnd, "time", locale);
   const calendarUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(event.title)}&dates=${calendarStart}/${calendarEnd}&location=${encodeURIComponent(event.location_type === "online" ? (event.meeting_url || "Online") : event.location)}&details=${encodeURIComponent(event.description)}`;
   const icsContent = [
     "BEGIN:VCALENDAR",
@@ -108,17 +102,17 @@ export default async function EventDetailPage({ params }: Props) {
             <aside className="rounded-2xl border border-line bg-bg2 p-6">
               <CohostManager eventId={id} isCreator={isOrganizer} initialHosts={hosts} labels={tCommon.raw("cohosts") as CohostLabels} />
               <p className="mt-5 text-sm text-muted">{t("price")}</p>
-              <p className="display mt-1 text-3xl font-extrabold">{event.price_cad === 0 ? t("free") : `$${event.price_cad} CAD`}</p>
+              <p className="display mt-1 text-3xl font-extrabold">{event.price_cad === 0 ? t("free") : formatCad(event.price_cad)}</p>
               {event.price_cad > 0 && <p className="mt-1 text-sm text-muted">{t("perPerson")}</p>}
               {currentRsvp && event.price_cad > 0 && (
                 <p className="mt-3 text-sm font-bold text-ink">
                   {(currentRsvp?.plus_ones ?? 0) > 0
                     ? currentRsvp.payment_status === "paid"
-                      ? t("paidTotal", { amount: `$${event.price_cad * (1 + (currentRsvp?.plus_ones ?? 0))} CAD` })
-                      : t("rsvpTotal", { amount: `$${event.price_cad * (1 + (currentRsvp?.plus_ones ?? 0))} CAD` })
+                      ? t("paidTotal", { amount: formatCad(rsvpAmount(event.price_cad, currentRsvp?.plus_ones)) })
+                      : t("rsvpTotal", { amount: formatCad(rsvpAmount(event.price_cad, currentRsvp?.plus_ones)) })
                     : currentRsvp.payment_status === "paid"
-                      ? t("paidTotal", { amount: `$${event.price_cad} CAD` })
-                      : t("total", { amount: `$${event.price_cad} CAD` })}
+                      ? t("paidTotal", { amount: formatCad(event.price_cad) })
+                      : t("total", { amount: formatCad(event.price_cad) })}
                 </p>
               )}
 
@@ -134,8 +128,8 @@ export default async function EventDetailPage({ params }: Props) {
               {!isOrganizer && !eventEnded && currentRsvp && event.price_cad > 0 && currentRsvp.payment_status === "unpaid" && <div className="mt-6 space-y-4 border-t border-line pt-5">
                 <div className="rounded-2xl border border-line bg-white p-4">
                   <p className="text-sm font-bold text-ink">{t("payByEtransferTitle")}</p>
-                  <p className="mt-2 text-sm leading-6 text-muted">{t("payment.instructions", { amount: `$${event.price_cad * (1 + (currentRsvp?.plus_ones ?? 0))} CAD`, email: event.etransfer_email || t("payment.emailMissing") })}</p>
-                  {paymentDeadline && <p className="mt-2 text-xs font-bold text-muted">{t("payment.deadline", { date: new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", { timeZone: TIME_ZONE, dateStyle: "medium", timeStyle: "short" }).format(paymentDeadline) })}</p>}{paymentDeadline && paymentDeadline <= new Date() && <p className="mt-2 text-sm font-bold text-red-700">{t("payment.overdue")}</p>}
+                  <p className="mt-2 text-sm leading-6 text-muted">{t("payment.instructions", { amount: formatCad(rsvpAmount(event.price_cad, currentRsvp?.plus_ones)), email: event.etransfer_email || t("payment.emailMissing") })}</p>
+                  {paymentDeadline && <p className="mt-2 text-xs font-bold text-muted">{t("payment.deadline", { date: formatDate(paymentDeadline, "dateTime", locale) })}</p>}{paymentDeadline && paymentDeadline <= new Date() && <p className="mt-2 text-sm font-bold text-red-700">{t("payment.overdue")}</p>}
                   <div className="mt-4"><PaymentButton eventId={id} rsvpId={currentRsvp.id} action="mark-sent" label={t("payment.markSent")} working={t("payment.working")} error={t("payment.error")} success={t("payment.sentConfirmation")} confirmation={t("payment.confirmation")} /></div>
                 </div>
               </div>}
@@ -165,7 +159,7 @@ export default async function EventDetailPage({ params }: Props) {
                       loading="lazy"
                     />
                     <a
-                      href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`}
+                      href={googleMapsSearchUrl(event.location)}
                       target="_blank"
                       rel="noreferrer"
                       className="mt-2 inline-block text-sm font-bold text-purple underline-offset-4 hover:underline"

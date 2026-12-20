@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { googleMapsSearchUrl } from "@/lib/site";
 
 type Props = {
   label: string;
@@ -11,10 +12,6 @@ type Props = {
   mapSetup?: string;
   loadErrorText: string;
 };
-
-function mapsUrl(value: string) {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(value)}`;
-}
 
 // The small part of the Google Maps script this file uses.
 type PlaceResult = { formattedAddress?: string; displayName?: string; fetchFields: (options: { fields: string[] }) => Promise<unknown> };
@@ -84,7 +81,7 @@ export function LocationInput({ label, name, mapLabel, placeholder, initialValue
         <input id={name} name={name} required defaultValue={initialValue} onChange={(event) => setAddress(event.target.value)} placeholder={placeholder} autoComplete="off" className="mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-teal" />
         {mapSetup && <p className="mt-2 text-xs text-muted">{mapSetup}</p>}
         {loadError && <p className="mt-2 text-xs text-red-700">{loadErrorText}</p>}
-        {address && <a href={mapsUrl(address)} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-sm font-bold text-purple">{mapLabel} ↗</a>}
+        {address && <a href={googleMapsSearchUrl(address)} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-sm font-bold text-purple">{mapLabel} ↗</a>}
       </div>
     );
   }
@@ -95,7 +92,7 @@ export function LocationInput({ label, name, mapLabel, placeholder, initialValue
       {/* Hidden input carries the address into the form submit */}
       <input type="hidden" name={name} value={address} readOnly />
       <div ref={containerRef} className="mt-2 [&_gmp-place-autocomplete]:w-full" />
-      {address && <a href={mapsUrl(address)} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-sm font-bold text-purple">{mapLabel} ↗</a>}
+      {address && <a href={googleMapsSearchUrl(address)} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-sm font-bold text-purple">{mapLabel} ↗</a>}
     </div>
   );
 }

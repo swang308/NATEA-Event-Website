@@ -1,31 +1,16 @@
 import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { canEditEvent } from "@/lib/cohosts";
 import { getEventChoices } from "@/lib/choices";
 import { ChoicesManager, type ChoicesManagerLabels } from "@/components/ChoicesManager";
-import { TIME_ZONE } from "@/lib/rules";
+import { toTorontoInputValue } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
 export const instant = false;
-
-// Same format as the Edit page: Toronto time for a datetime-local input.
-function toTorontoInput(value: string | Date): string {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(value));
-  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
-}
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
@@ -55,7 +40,7 @@ export default async function ChoicesSetupPage({ params }: Props) {
 
   if (!user) return message(t("results.loginRequired"), "/login", t("results.login"));
 
-  const admin = createAdminClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const admin = createAdminClient();
   const { data: profile } = await admin.from("profiles").select("role").eq("id", user.id).maybeSingle();
   const allowed = profile?.role === "admin" || (await canEditEvent(admin, id, user.id));
   if (!allowed) return message(t("results.noAccess"), "/my-events", t("results.back"));
@@ -64,7 +49,7 @@ export default async function ChoicesSetupPage({ params }: Props) {
   if (!event) return message(t("results.notFound"), "/my-events", t("results.back"));
 
   const categories = await getEventChoices(admin, id);
-  const cutoff = event.choices_cutoff_at ? toTorontoInput(event.choices_cutoff_at) : "";
+  const cutoff = event.choices_cutoff_at ? toTorontoInputValue(event.choices_cutoff_at) : "";
 
   return (
     <Card>

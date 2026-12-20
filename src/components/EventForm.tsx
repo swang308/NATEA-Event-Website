@@ -155,7 +155,16 @@ export function EventForm({ labels, eventId, initial, canPublish = false }: Prop
 
   const fieldClass = "mt-2 w-full rounded-xl border border-line px-4 py-3 outline-none focus:border-teal";
   return (
-    <form onSubmit={handleSubmit} className="mt-8 space-y-5">
+    <form
+      onSubmit={handleSubmit}
+      // Pressing Enter in a text box should not save the event. Only the save button saves.
+      // (Enter still makes a new line in the big text boxes.)
+      onKeyDown={(event) => {
+        const target = event.target as HTMLElement;
+        if (event.key === "Enter" && target.tagName === "INPUT") event.preventDefault();
+      }}
+      className="mt-8 space-y-5"
+    >
       <label className="block text-sm font-bold">{labels.title}<input name="title" required maxLength={EVENT_TITLE_MAX} defaultValue={initial?.title} className={fieldClass} /></label>
       <label className="block text-sm font-bold">{labels.category}<select name="category" required defaultValue={initial?.category ?? "Workshop"} className={`${fieldClass} bg-white`}><option value="Workshop">{labels.categories.Workshop}</option><option value="Panel">{labels.categories.Panel}</option><option value="Social">{labels.categories.Social}</option><option value="Study Group">{labels.categories["Study Group"]}</option></select></label>
       <label className="block text-sm font-bold">{labels.date}<input name="startsAt" required type="datetime-local" defaultValue={initial?.startsAt} onChange={(event) => handleStartChange(event.target.value)} className={fieldClass} /></label>

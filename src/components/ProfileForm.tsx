@@ -123,6 +123,8 @@ export function ProfileForm({ locale, userId, email, initialDisplayName, initial
       setMessage(labels.saved);
       setIsSaving(false);
       setTimeout(() => {
+        // Full page reload on purpose: the header is drawn on the server and must show the new login/profile.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.assign(`/${locale}`);
       }, 1500);
     }

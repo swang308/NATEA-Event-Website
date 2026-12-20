@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
 type Labels = {
@@ -9,8 +10,8 @@ type Labels = {
 };
 
 export function ForgotPasswordForm({ locale, labels }: { locale: string; labels: Labels }) {
+  const router = useRouter();
   const [email, setEmail] = useState("");
-  const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -24,16 +25,12 @@ export function ForgotPasswordForm({ locale, labels }: { locale: string; labels:
         redirectTo: `${window.location.origin}/${locale}/auth/callback?next=/${locale}/auth/reset-password`,
       });
       if (resetError) throw resetError;
-      window.location.assign(`/${locale}/auth/reset-password?email=${encodeURIComponent(email)}`);
+      router.push(`/${locale}/auth/reset-password?email=${encodeURIComponent(email)}`);
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "Something went wrong. Please try again.");
     } finally {
       setIsSubmitting(false);
     }
-  }
-
-  if (sent) {
-    return <p role="status" className="mt-6 rounded-xl bg-green-50 px-4 py-3 text-sm text-green-700">{labels.sent}</p>;
   }
 
   return (

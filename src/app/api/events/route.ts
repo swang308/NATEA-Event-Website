@@ -150,7 +150,6 @@ export async function POST(request: Request) {
 }
 
 async function notifyAdminsOfSubmission({
-  eventId,
   title,
   organizerName,
   startsAt,

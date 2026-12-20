@@ -15,7 +15,7 @@ type Labels = {
   signup: string;
 };
 
-export function MobileMenu({ locale, labels, user, children }: { locale: string; labels: Labels; user: boolean; children?: React.ReactNode }) {
+export function MobileMenu({ labels, user, children }: { locale: string; labels: Labels; user: boolean; children?: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="lg:hidden">

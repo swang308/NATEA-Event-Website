@@ -16,9 +16,13 @@ function mapsUrl(value: string) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(value)}`;
 }
 
+// The small part of the Google Maps script this file uses.
+type PlaceResult = { formattedAddress?: string; displayName?: string; fetchFields: (options: { fields: string[] }) => Promise<unknown> };
+type PlaceAutocompleteElement = HTMLElement & { value: string };
+
 declare global {
   interface Window {
-    google?: any;
+    google?: { maps: { places?: unknown; importLibrary: (name: string) => Promise<unknown> } };
     __nateaMapsLoading?: Promise<void>;
   }
 }
@@ -44,18 +48,17 @@ export function LocationInput({ label, name, mapLabel, placeholder, initialValue
   const apiKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 
   useEffect(() => {
-    if (!apiKey || !containerRef.current) return;
-    let element: any;
+    const container = containerRef.current;
+    if (!apiKey || !container) return;
     loadMapsScript(apiKey)
       .then(async () => {
-        await window.google.maps.importLibrary("places");
-        if (!containerRef.current) return;
-        containerRef.current.innerHTML = "";
-        element = document.createElement("gmp-place-autocomplete");
+        await window.google?.maps.importLibrary("places");
+        container.innerHTML = "";
+        const element = document.createElement("gmp-place-autocomplete") as PlaceAutocompleteElement;
         element.setAttribute("placeholder", placeholder);
         if (initialValue) element.value = initialValue;
-        element.addEventListener("gmp-placeselect", async (event: any) => {
-          const place = event.place;
+        element.addEventListener("gmp-placeselect", async (event: Event) => {
+          const place = (event as Event & { place: PlaceResult }).place;
           await place.fetchFields({ fields: ["formattedAddress", "displayName"] });
           const selected = place.formattedAddress || place.displayName || "";
           if (selected) setAddress(selected);
@@ -64,11 +67,11 @@ export function LocationInput({ label, name, mapLabel, placeholder, initialValue
           // User typed without picking a suggestion — keep the typed text
           if (element.value) setAddress(element.value);
         });
-        containerRef.current.appendChild(element);
+        container.appendChild(element);
       })
       .catch(() => setLoadError(true));
     return () => {
-      if (containerRef.current) containerRef.current.innerHTML = "";
+      container.innerHTML = "";
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiKey]);

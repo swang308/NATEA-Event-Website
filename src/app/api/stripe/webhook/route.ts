@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type Stripe from "stripe";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { stripe } from "@/lib/stripe";
 import { siteLink } from "@/lib/site";
@@ -41,7 +42,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ received: true });
   }
 
-  const session = event.data.object as any;
+  const session = event.data.object as Stripe.Checkout.Session;
 
   // Only process paid sessions
   if (session.payment_status !== "paid") {

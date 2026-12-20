@@ -51,7 +51,6 @@ export default async function EventDetailPage({ params }: Props) {
     dateStyle: "full",
     timeStyle: "short",
   }).format(new Date(event.starts_at));
-  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.location)}`;
   const eventStart = new Date(event.starts_at);
   const paymentDeadline = event.payment_deadline ? new Date(event.payment_deadline) : null;
   const eventEnd = event.ends_at ? new Date(event.ends_at) : new Date(eventStart.getTime() + DEFAULT_EVENT_LENGTH_MS);

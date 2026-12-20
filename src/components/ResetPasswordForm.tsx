@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
@@ -10,7 +10,7 @@ type Labels = {
 };
 
 export function ResetPasswordForm({ locale, labels }: { locale: string; labels: Labels }) {
-  const [email, setEmail] = useState("");
+  const emailRef = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -18,9 +18,10 @@ export function ResetPasswordForm({ locale, labels }: { locale: string; labels: 
   const [success, setSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Fill in the email from the link (?email=...), once, after the page loads.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    setEmail(params.get("email") ?? "");
+    if (emailRef.current && !emailRef.current.value) emailRef.current.value = params.get("email") ?? "";
   }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -33,7 +34,7 @@ export function ResetPasswordForm({ locale, labels }: { locale: string; labels: 
     setIsSubmitting(true);
     try {
       const supabase = createClient();
-      const { error: verifyError } = await supabase.auth.verifyOtp({ email, token: code.trim(), type: "recovery" });
+      const { error: verifyError } = await supabase.auth.verifyOtp({ email: emailRef.current?.value ?? "", token: code.trim(), type: "recovery" });
       if (verifyError) throw verifyError;
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) throw updateError;
@@ -54,7 +55,7 @@ export function ResetPasswordForm({ locale, labels }: { locale: string; labels: 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         <label className="block text-sm font-bold">
           Email
-          <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-teal" />
+          <input ref={emailRef} required type="email" name="email" className="mt-2 w-full rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-teal" />
         </label>
         <label className="block text-sm font-bold">
           Reset code

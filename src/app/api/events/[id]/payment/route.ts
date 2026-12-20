@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { stripe } from "@/lib/stripe";
-import { getProfileEmailRecipient, sendBrevoEmail, sendPaymentConfirmedEmail, sendPaymentReportedEmail, sendRefundConfirmedEmail } from "@/lib/brevo";
+import { getProfileEmailRecipient, sendPaymentConfirmedEmail, sendPaymentReportedEmail, sendRefundConfirmedEmail } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
 import { TIME_ZONE } from "@/lib/rules";
 

@@ -73,6 +73,8 @@ export function AuthForm({ mode, locale, labels }: AuthFormProps) {
       }
 
       if (mode === "signup") {
+        // Full page reload on purpose: the header is drawn on the server and must show the new login/profile.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
         window.location.assign(`/${locale}/profile`);
       } else {
         // Go back to the page the person came from (for example the choices page), otherwise the home page.

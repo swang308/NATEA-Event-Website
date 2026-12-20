@@ -36,7 +36,8 @@ export default async function GalleryAlbumPage({ params }: Props) {
               <PhotoGrid
                 groups={[{
                   key: album.id,
-                  photos: album.photos.map((photo) => ({
+                  // The album cover comes first, so it is the big photo at the start of the mosaic.
+                  photos: [...(album.cover ? [album.cover] : []), ...album.photos.filter((photo) => photo.id !== album.cover?.id)].map((photo) => ({
                     id: photo.id,
                     thumbUrl: photo.thumbUrl,
                     url: photo.url,
@@ -45,6 +46,7 @@ export default async function GalleryAlbumPage({ params }: Props) {
                   })),
                 }]}
                 labels={t.raw("viewer") as PhotoViewerLabels}
+                mosaic
               />
             </div>
           </>

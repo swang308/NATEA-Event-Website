@@ -17,7 +17,7 @@ export type PhotoViewerLabels = { by: string; counter: string; close: string; pr
 // iPhone Photos style: a tight grid of small previews. Tapping one opens it full screen on the same page,
 // where you swipe (or use the arrow keys) to see the next or previous photo. Esc or ✕ closes it.
 // mosaic: like the iPhone "Days" view, some photos are big (the first photo, then every 7th, alternating left and right).
-// Used for "All photos". Events with fewer than 5 photos stay as an even grid, so there are no empty holes.
+// Used for "All photos" and the album pages. Events with fewer than 5 photos stay as an even grid, so there are no empty holes.
 export function PhotoGrid({ groups, labels, mosaic = false }: { groups: GalleryGroup[]; labels: PhotoViewerLabels; mosaic?: boolean }) {
   const visibleGroups = groups.map((group) => ({ ...group, photos: group.photos.filter((photo) => photo.url) }));
   const all = visibleGroups.flatMap((group) => group.photos);

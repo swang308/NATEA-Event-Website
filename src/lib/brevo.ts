@@ -307,7 +307,7 @@ export async function sendPhotoInviteEmail({
   const html = `${EMAIL_TOP}
   <div style="padding: 32px 24px;">
     <h2 style="font-size: 22px; margin: 0 0 16px; color: #17202b;">Thanks for coming — share your photos!</h2>
-    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, thank you for joining <strong>${escapeHtml(eventTitle)}</strong>. You can now upload up to ${escapeHtml(photoLimit)} photos from the event.</p>
+    <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Hi ${escapeHtml(toName)}, thank you for joining <strong>${escapeHtml(eventTitle)}</strong>. Feel free to upload up to ${escapeHtml(photoLimit)} photos from the event!</p>
     <p style="font-size: 15px; line-height: 1.6; margin: 0 0 16px;">Open My events, find this event, and add your photos there. Uploads are open until ${escapeHtml(closesOn)}. An admin looks through the photos before they appear in the public Gallery.</p>
     ${emailButton(myEventsUrl, "Upload my photos")}
   </div>

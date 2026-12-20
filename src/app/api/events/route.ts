@@ -4,6 +4,7 @@ import { getAdminEmailRecipients, sendEventApprovalEmail, sendPublishedEventAnno
 import { siteLink } from "@/lib/site";
 import { DEFAULT_EVENT_LENGTH_MS, DEFAULT_PAYMENT_DEADLINE_BEFORE_MS, EVENT_TITLE_MAX } from "@/lib/rules";
 import { formatDate } from "@/lib/format";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 const categories = new Set(["Workshop", "Panel", "Social", "Study Group"]);
 const statuses = new Set(["draft", "pending", "published"]);
@@ -110,7 +111,9 @@ export async function POST(request: Request) {
   }
 
   if (status === "published") {
-    const { error: rsvpError } = await supabase.from("rsvps").insert({
+    // The organizer's own seat. Saved with the admin connection: it is not a sign-up,
+    // so the "registration closed" rule (event started / payment deadline passed) does not apply.
+    const { error: rsvpError } = await createAdminClient().from("rsvps").insert({
       event_id: event.id,
       user_id: user.id,
       payment_status: priceCad === 0 ? "free" : "paid",

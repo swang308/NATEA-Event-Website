@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { escapeHtml, getProfileEmailRecipient, sendBrevoEmail, sendPublishedEventAnnouncement } from "@/lib/brevo";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -24,7 +25,8 @@ export async function POST(request: Request, { params }: Props) {
 
   if (action === "published") {
     const { data: eventDetails } = await supabase.from("events").select("price_cad, organizer_id, description, location").eq("id", id).single();
-    if (eventDetails) await supabase.from("rsvps").upsert({ event_id: id, user_id: eventDetails.organizer_id, payment_status: eventDetails.price_cad === 0 ? "free" : "paid", ...(eventDetails.price_cad > 0 ? { paid_at: new Date().toISOString() } : {}) }, { onConflict: "event_id,user_id" });
+    // The organizer's own seat (admin connection: it is for the organizer, not the admin, and is not a sign-up).
+    if (eventDetails) await createAdminClient().from("rsvps").upsert({ event_id: id, user_id: eventDetails.organizer_id, payment_status: eventDetails.price_cad === 0 ? "free" : "paid", ...(eventDetails.price_cad > 0 ? { paid_at: new Date().toISOString() } : {}) }, { onConflict: "event_id,user_id" });
     if (eventDetails) {
       try {
         await sendPublishedEventAnnouncement(event.title, eventDetails.description, eventDetails.location);

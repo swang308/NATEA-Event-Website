@@ -50,6 +50,22 @@ export default async function MyEventsPage({ params, searchParams }: Props) {
   // Use the admin client here, like the event detail page does,
   // so RLS on event_cohosts can't hide the row from My Events.
   const admin = createAdminClient();
+
+  // Admin to-do: events waiting for approval and photos waiting for review (shown as a number on the Admin button).
+  const [pendingEvents, pendingPhotos] = isAdmin
+    ? await Promise.all([
+        admin.from("events").select("id", { count: "exact", head: true }).eq("status", "pending"),
+        admin.from("event_photos").select("id", { count: "exact", head: true }).eq("status", "pending"),
+      ])
+    : [{ count: 0 }, { count: 0 }];
+  const adminTodo = { events: pendingEvents.count ?? 0, photos: pendingPhotos.count ?? 0 };
+  const adminTodoTotal = adminTodo.events + adminTodo.photos;
+  const adminTodoText = [
+    adminTodo.events ? t("adminTodoEvents", { count: adminTodo.events }) : "",
+    adminTodo.photos ? t("adminTodoPhotos", { count: adminTodo.photos }) : "",
+  ].filter(Boolean).join(" · ");
+  // Go straight to the page that has work waiting (events first).
+  const adminHref = adminTodo.events === 0 && adminTodo.photos > 0 ? "/admin/photos" : "/admin/events";
   const { data: cohostRows } = await admin
     .from("event_cohosts")
     .select("event_id")
@@ -383,7 +399,7 @@ export default async function MyEventsPage({ params, searchParams }: Props) {
   return (
     <main className="min-h-screen bg-bg2 py-10"><div className="container">
       <div className="flex flex-wrap items-end justify-between gap-5"><div>
-        <h1 className="display mt-10 text-4xl font-extrabold">{t("title")}</h1><p className="mt-2 text-muted">{t("greeting", { name: profile?.display_name || user.email || "" })}</p></div><div className="flex gap-3">{isAdmin && <Link href="/admin/events" className="rounded-full border border-purple px-5 py-3 font-bold text-purple">{tCommon("admin")}</Link>}<Link href="/profile" className="rounded-full border border-purple px-5 py-3 font-bold text-purple">{t("profile")}</Link><Link href="/events/new" className="rounded-full bg-purple px-5 py-3 font-bold !text-white">{t("host")}</Link></div>
+        <h1 className="display mt-10 text-4xl font-extrabold">{t("title")}</h1><p className="mt-2 text-muted">{t("greeting", { name: profile?.display_name || user.email || "" })}</p></div><div className="flex gap-3">{isAdmin && <Link href={adminHref} title={adminTodoText || undefined} className="inline-flex items-center gap-2 rounded-full border border-purple px-5 py-3 font-bold text-purple">{tCommon("admin")}{adminTodoTotal > 0 && <><span aria-hidden="true" className="grid h-6 min-w-6 place-items-center rounded-full bg-red-600 px-1.5 text-xs font-bold text-white">{adminTodoTotal}</span><span className="sr-only">{adminTodoText}</span></>}</Link>}<Link href="/profile" className="rounded-full border border-purple px-5 py-3 font-bold text-purple">{t("profile")}</Link><Link href="/events/new" className="rounded-full bg-purple px-5 py-3 font-bold !text-white">{t("host")}</Link></div>
       </div>
       {showTabs ? (
         <MyEventsTabs tabs={tabList} initialTab={initialTab} going={goingPanel} organizing={organizingPanel} payments={paymentsPanel} />

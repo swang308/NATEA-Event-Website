@@ -235,6 +235,8 @@
       }
     },
     "myEvents": {
+      "adminTodoEvents": "{count, plural, one {# event to approve} other {# events to approve}}",
+      "adminTodoPhotos": "{count, plural, one {# photo to review} other {# photos to review}}",
       "photoUploader": {
         "title": "Share your photos",
         "intro": "Upload up to 10 photos from this event. An admin chooses which photos appear in the public Gallery.",

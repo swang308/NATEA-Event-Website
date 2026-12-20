@@ -235,6 +235,8 @@
       }
     },
     "myEvents": {
+      "adminTodoEvents": "{count} 個活動待審核",
+      "adminTodoPhotos": "{count} 張照片待審核",
       "photoUploader": {
         "title": "分享你的照片",
         "intro": "最多可上傳 10 張這場活動的照片。管理員會選擇哪些照片放進公開相簿。",

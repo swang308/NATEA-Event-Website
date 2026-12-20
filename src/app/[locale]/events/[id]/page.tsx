@@ -10,7 +10,7 @@ import { connection } from "next/server";
 import { CohostManager, type CohostLabels } from "@/components/CohostManager";
 import { getEventHosts } from "@/lib/cohosts";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
-import { LINE_GROUP_URL, siteLink } from "@/lib/site";
+import { LINE_GROUP_URL, getSiteHost, siteLink } from "@/lib/site";
 import { TIME_ZONE, DEFAULT_EVENT_LENGTH_MS, registrationClosed } from "@/lib/rules";
 
 export const instant = false;
@@ -68,7 +68,7 @@ export default async function EventDetailPage({ params }: Props) {
     "VERSION:2.0",
     "PRODID:-//NATEA//EN",
     "BEGIN:VEVENT",
-    `UID:${id}@natea-event-website.vercel.app`,
+    `UID:${id}@${getSiteHost()}`,
     `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z")}`,
     `DTSTART:${calendarStart}`,
     `DTEND:${calendarEnd}`,
@@ -128,7 +128,7 @@ export default async function EventDetailPage({ params }: Props) {
                 : <Link href={`/login?redirect=/events/${id}`} className="mt-6 inline-flex w-full justify-center rounded-full bg-teal px-5 py-3.5 font-bold text-white">{t("loginToRsvp")}</Link>}
               {canEdit && (
                 <Link href={`/events/${id}/edit`} className="mt-4 inline-flex w-full justify-center rounded-full border border-teal bg-white px-5 py-3 font-bold text-teal-d">
-                  Edit event
+                  {t("editEvent")}
                 </Link>
               )}
               {!isOrganizer && !eventEnded && currentRsvp && event.price_cad > 0 && currentRsvp.payment_status === "unpaid" && <div className="mt-6 space-y-4 border-t border-line pt-5">

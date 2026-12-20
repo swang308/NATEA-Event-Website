@@ -42,7 +42,7 @@ type Props = {
     refundEmailRequired: string;
     noRoomForGuest?: string;
     joinWaitlist?: string;
-    waitlisted?: string;
+    onWaitlist?: string;
     confirmRefundRequest: string;
     back: string;
   };
@@ -178,7 +178,7 @@ export function RsvpButton({ eventId, isRsvped, paymentStatus, priceCents, initi
       )}
       {!rsvped && isWaitlisted && (
         <p className="mt-3 text-center text-sm font-medium text-muted">
-          {labels.waitlisted ?? "You're on the waitlist"}
+          {labels.onWaitlist ?? "You're on the waitlist"}
         </p>
       )}
       {!( !rsvped && isFull ) && (showRefundForm ? (

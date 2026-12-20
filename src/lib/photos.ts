@@ -1,5 +1,5 @@
 import { createClient as createSupabaseClient, type SupabaseClient } from "@supabase/supabase-js";
-import { DEFAULT_EVENT_LENGTH_MS, PHOTO_BUCKET, PHOTO_LINK_SECONDS, PHOTO_UPLOAD_WINDOW_MS, PHOTOS_PER_PERSON } from "@/lib/rules";
+import { DEFAULT_EVENT_LENGTH_MS, PHOTO_BUCKET, PHOTO_LINK_SECONDS, PHOTO_UPLOAD_WINDOW_MS, PHOTOS_PER_PERSON, PHOTO_STUCK_UPLOAD_MS, ATTENDING_STATUSES } from "@/lib/rules";
 
 export type PhotoStatus = "uploading" | "pending" | "approved" | "hidden";
 export type PhotoItem = {
@@ -32,15 +32,15 @@ export function photoUploadWindow(event: { starts_at: string; ends_at?: string |
 
 // Did this person attend (paid, or had a free spot)?
 export async function attendedEvent(admin: SupabaseClient, eventId: string, userId: string): Promise<boolean> {
-  const { data } = await admin.from("rsvps").select("id").eq("event_id", eventId).eq("user_id", userId).in("payment_status", ["paid", "free"]).maybeSingle();
+  const { data } = await admin.from("rsvps").select("id").eq("event_id", eventId).eq("user_id", userId).in("payment_status", ATTENDING_STATUSES).maybeSingle();
   return Boolean(data);
 }
 
-// Photos that count toward the limit of 10 (a stuck upload older than an hour does not count).
+// Photos that count toward the per-person limit (an upload that never finished stops counting after PHOTO_STUCK_UPLOAD_MS).
 export async function countMyPhotos(admin: SupabaseClient, eventId: string, userId: string): Promise<number> {
-  const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  const stuckBefore = new Date(Date.now() - PHOTO_STUCK_UPLOAD_MS).toISOString();
   const { data } = await admin.from("event_photos").select("id, status, created_at").eq("event_id", eventId).eq("user_id", userId);
-  return (data ?? []).filter((row) => row.status !== "uploading" || row.created_at > hourAgo).length;
+  return (data ?? []).filter((row) => row.status !== "uploading" || row.created_at > stuckBefore).length;
 }
 
 export const PHOTO_LIMIT = PHOTOS_PER_PERSON;

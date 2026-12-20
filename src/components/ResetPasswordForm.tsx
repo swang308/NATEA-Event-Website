@@ -3,9 +3,10 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { PASSWORD_MIN_LENGTH, RESET_CODE_MAX_LENGTH } from "@/lib/rules";
 
 type Labels = {
-  password: string; confirmPassword: string; submit: string; saving: string;
+  email: string; code: string; password: string; confirmPassword: string; submit: string; saving: string;
   mismatch: string; success: string; invalidLink: string; backToLogin: string;
 };
 
@@ -54,20 +55,20 @@ export function ResetPasswordForm({ locale, labels }: { locale: string; labels: 
     <>
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
         <label className="block text-sm font-bold">
-          Email
+          {labels.email}
           <input ref={emailRef} required type="email" name="email" className="mt-2 w-full rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-teal" />
         </label>
         <label className="block text-sm font-bold">
-          Reset code
-          <input required inputMode="numeric" maxLength={8} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="12345678" className="mt-2 w-full rounded-xl border border-line px-4 py-3 font-normal tracking-widest outline-none focus:border-teal" />
+          {labels.code}
+          <input required inputMode="numeric" maxLength={RESET_CODE_MAX_LENGTH} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} placeholder="12345678" className="mt-2 w-full rounded-xl border border-line px-4 py-3 font-normal tracking-widest outline-none focus:border-teal" />
         </label>
         <label className="block text-sm font-bold">
           {labels.password}
-          <input required minLength={6} type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-teal" />
+          <input required minLength={PASSWORD_MIN_LENGTH} type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-teal" />
         </label>
         <label className="block text-sm font-bold">
           {labels.confirmPassword}
-          <input required minLength={6} type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-teal" />
+          <input required minLength={PASSWORD_MIN_LENGTH} type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-teal" />
         </label>
         {error && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
         <button disabled={isSubmitting} className="w-full rounded-full bg-teal px-6 py-3.5 font-bold !text-white transition hover:bg-teal-d disabled:opacity-60">

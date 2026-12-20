@@ -5,7 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getEventChoices } from "@/lib/choices";
 import { ChoicesForm } from "@/components/ChoicesForm";
-import { TIME_ZONE } from "@/lib/rules";
+import { TIME_ZONE, ATTENDING_STATUSES } from "@/lib/rules";
 
 type Props = { params: Promise<{ locale: string; id: string }> };
 
@@ -44,7 +44,7 @@ export default async function EventChoicesPage({ params }: Props) {
   if (!event || event.status !== "published") return message(t("notFound"), "/my-events", t("back"));
 
   const { data: rsvp } = await admin.from("rsvps").select("id, payment_status, plus_ones, plus_one_name").eq("event_id", id).eq("user_id", user.id).maybeSingle();
-  if (!rsvp || !["paid", "free"].includes(rsvp.payment_status)) return message(t("notEligible"), "/my-events", t("back"));
+  if (!rsvp || !ATTENDING_STATUSES.includes(rsvp.payment_status)) return message(t("notEligible"), "/my-events", t("back"));
 
   const categories = await getEventChoices(admin, id);
   if (categories.length === 0) return message(t("noChoices"), "/my-events", t("back"));

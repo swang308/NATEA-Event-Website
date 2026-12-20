@@ -5,6 +5,7 @@ import { EventCard, EventCardLabels } from "@/components/EventCard";
 import { getPublishedEvents } from "@/lib/events";
 import { routing } from "@/i18n/routing";
 import { LINE_GROUP_URL } from "@/lib/site";
+import { HOME_EVENTS_SHOWN } from "@/lib/rules";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -79,7 +80,7 @@ export default async function Home({ params, searchParams }: Props) {
             <div className="mt-10 rounded-2xl border border-dashed border-line bg-white p-12 text-center"><p className="text-lg font-bold">{events.length > 0 ? t("events.emptyFiltered") : t("events.empty")}</p><p className="mt-2 text-muted">{events.length > 0 ? t("events.emptyFilteredDescription") : t("events.emptyDescription")}</p></div>
           ) : (
             <>
-              <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{filteredEvents.slice(0, 6).map((event) => <EventCard key={event.id} event={event} locale={locale} labels={t.raw("events.card") as EventCardLabels} />)}</div>
+              <div className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">{filteredEvents.slice(0, HOME_EVENTS_SHOWN).map((event) => <EventCard key={event.id} event={event} locale={locale} labels={t.raw("events.card") as EventCardLabels} />)}</div>
               <div className="mt-10 text-center">
                 <Link href="/events" className="inline-flex rounded-full bg-purple px-6 py-3.5 font-bold !text-white transition hover:bg-purple-d">
                   {tCommon("browseAllEvents")}
@@ -104,7 +105,7 @@ export default async function Home({ params, searchParams }: Props) {
           </div>
           <div className="flex flex-col items-center rounded-2xl border border-line bg-white p-8 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/line-group-qr.jpg" alt="NATEA Line group QR code" className="h-64 w-64 rounded-2xl" />
+            <img src="/line-group-qr.jpg" alt={t("line.qrAlt")} className="h-64 w-64 rounded-2xl" />
             <p className="mt-5 text-sm font-bold text-muted">{t("line.scan")}</p>
           </div>
         </div>

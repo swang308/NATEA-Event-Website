@@ -130,6 +130,7 @@
       ]
     },
     "line": {
+      "qrAlt": "NATEA Line group QR code",
       "eyebrow": "LINE GROUP",
       "title": "Join us on Line",
       "description": "Chat with the community, ask questions about events, and stay in the loop.",
@@ -152,6 +153,8 @@
       "backToLogin": "Back to log in"
     },
     "resetPassword": {
+      "email": "Email",
+      "code": "Reset code",
       "title": "Set a new password",
       "description": "Enter your new password below.",
       "password": "New password",
@@ -650,6 +653,7 @@
     "empty": "No events are waiting for approval."
   },
   "EventDetail": {
+    "editEvent": "Edit event",
     "eventEnded": "This event has ended. We would love to see you next time!",
     "registrationClosed": "Registration is closed",
     "organizers": "Organizers",

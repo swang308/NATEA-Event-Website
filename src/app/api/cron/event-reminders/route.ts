@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { sendEventReminderEmail } from "@/lib/brevo";
 import { siteLink } from "@/lib/site";
-import { TIME_ZONE, REMINDER_WINDOW_MS } from "@/lib/rules";
+import { TIME_ZONE, REMINDER_WINDOW_MS, ATTENDING_STATUSES } from "@/lib/rules";
 
 export async function GET(request: Request) {
   const secret = process.env.CRON_SECRET;
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 
   let sent = 0;
   for (const event of events ?? []) {
-    const { data: rsvps, error: rsvpError } = await supabase.from("rsvps").select("id, user_id, plus_one_name").eq("event_id", event.id).in("payment_status", ["paid", "free"]).is("event_reminder_sent_at", null);
+    const { data: rsvps, error: rsvpError } = await supabase.from("rsvps").select("id, user_id, plus_one_name").eq("event_id", event.id).in("payment_status", ATTENDING_STATUSES).is("event_reminder_sent_at", null);
     if (rsvpError) return NextResponse.json({ error: rsvpError.message }, { status: 500 });
     for (const rsvp of rsvps ?? []) {
       const { data: profile } = await supabase.from("profiles").select("email, display_name, preferred_language").eq("id", rsvp.user_id).maybeSingle();

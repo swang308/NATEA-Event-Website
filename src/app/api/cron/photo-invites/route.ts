@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { sendPhotoInviteEmail } from "@/lib/brevo";
 import { eventEndTime, photoUploadWindow, PHOTO_LIMIT } from "@/lib/photos";
 import { siteLink } from "@/lib/site";
-import { TIME_ZONE, PHOTO_EMAIL_MAX_AGE_MS, PHOTO_UPLOAD_WINDOW_MS } from "@/lib/rules";
+import { TIME_ZONE, PHOTO_EMAIL_MAX_AGE_MS, PHOTO_UPLOAD_WINDOW_MS, ATTENDING_STATUSES } from "@/lib/rules";
 
 // Runs once a day. After an event ends, emails everyone who attended (paid or free spot) a link to upload photos.
 export async function GET(request: Request) {
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
     if (!claimed?.length) continue;
 
     const closesOn = new Intl.DateTimeFormat("en-CA", { dateStyle: "long", timeZone: TIME_ZONE }).format(photoUploadWindow(event, now).closesAt);
-    const { data: rsvps, error: rsvpError } = await supabase.from("rsvps").select("user_id").eq("event_id", event.id).in("payment_status", ["paid", "free"]);
+    const { data: rsvps, error: rsvpError } = await supabase.from("rsvps").select("user_id").eq("event_id", event.id).in("payment_status", ATTENDING_STATUSES);
     if (rsvpError) return NextResponse.json({ error: rsvpError.message }, { status: 500 });
     for (const rsvp of rsvps ?? []) {
       const { data: profile } = await supabase.from("profiles").select("email, display_name, preferred_language").eq("id", rsvp.user_id).maybeSingle();

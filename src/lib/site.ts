@@ -17,6 +17,16 @@ export function getSiteUrl(): string {
   return "";
 }
 
+// The site's host name (for example toronto-natea.org), used where an ID needs a domain.
+// If the address is missing, a plain name still keeps the ID unique.
+export function getSiteHost(): string {
+  try {
+    return new URL(getSiteUrl()).host;
+  } catch {
+    return "natea";
+  }
+}
+
 // Turns any saved language value into one the site supports (English if unknown).
 export function toSiteLocale(value: string | null | undefined): SiteLocale {
   return value === "zh-TW" ? "zh-TW" : "en";

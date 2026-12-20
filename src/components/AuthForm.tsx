@@ -3,7 +3,7 @@
 import { FormEvent, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { safeNext } from "@/lib/safeNext";
-import { LOGIN_RETURN_COOKIE_SECONDS } from "@/lib/rules";
+import { LOGIN_RETURN_COOKIE_SECONDS, PASSWORD_MIN_LENGTH } from "@/lib/rules";
 
 export type AuthFormLabels = {
   displayName: string;
@@ -128,7 +128,7 @@ export function AuthForm({ mode, locale, labels }: AuthFormProps) {
         </label>
         <label className="block text-sm font-bold">
           {labels.password}
-          <input required minLength={6} type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-teal" />
+          <input required minLength={PASSWORD_MIN_LENGTH} type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 w-full rounded-xl border border-line px-4 py-3 font-normal outline-none focus:border-teal" />
         </label>
         {mode === "signup" && (
           <label className="block text-sm font-bold">

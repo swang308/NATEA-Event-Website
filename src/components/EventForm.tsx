@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { LocationInput } from "@/components/LocationInput";
 import { createClient } from "@/lib/supabase/client";
-import { DEFAULT_EVENT_LENGTH_MS, DEFAULT_PAYMENT_DEADLINE_BEFORE_MS, EVENT_IMAGE_MAX_BYTES, EVENT_MIN_CAPACITY, EVENT_TITLE_MAX } from "@/lib/rules";
+import { DEFAULT_EVENT_LENGTH_MS, DEFAULT_PAYMENT_DEADLINE_BEFORE_MS, EVENT_IMAGE_MAX_BYTES, EVENT_MIN_CAPACITY, EVENT_TITLE_MAX, EVENT_IMAGE_BUCKET } from "@/lib/rules";
 
 type Props = {
   eventId?: string;
@@ -112,9 +112,9 @@ export function EventForm({ labels, eventId, initial, canPublish = false }: Prop
         const { data: { user } } = await supabase.auth.getUser();
         if (!user) throw new Error(labels.error);
         const path = `${user.id}/${crypto.randomUUID()}.${image.name.split(".").pop()?.toLowerCase() || "jpg"}`;
-        const upload = await supabase.storage.from("event-images").upload(path, image, { upsert: false, contentType: image.type });
+        const upload = await supabase.storage.from(EVENT_IMAGE_BUCKET).upload(path, image, { upsert: false, contentType: image.type });
         if (upload.error) throw upload.error;
-        imageUrl = supabase.storage.from("event-images").getPublicUrl(path).data.publicUrl;
+        imageUrl = supabase.storage.from(EVENT_IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
       }
       const response = await fetch(eventId ? `/api/events/${eventId}` : "/api/events", {
         method: eventId ? "PATCH" : "POST",

@@ -130,6 +130,7 @@
       ]
     },
     "line": {
+      "qrAlt": "NATEA Line 群組 QR code",
       "eyebrow": "LINE 群組",
       "title": "加入我們的 Line 群組",
       "description": "和社群聊天、詢問活動問題，隨時掌握最新消息。",
@@ -152,6 +153,8 @@
       "backToLogin": "回登入頁面"
     },
     "resetPassword": {
+      "email": "Email",
+      "code": "重設驗證碼",
       "title": "設定新密碼",
       "description": "請在下方輸入你的新密碼。",
       "password": "新密碼",
@@ -650,6 +653,7 @@
     "empty": "目前沒有等待審核的活動。"
   },
   "EventDetail": {
+    "editEvent": "編輯活動",
     "eventEnded": "這場活動已經結束，期待下次見到你！",
     "registrationClosed": "報名已截止",
     "organizers": "主辦人",

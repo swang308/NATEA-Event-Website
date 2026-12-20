@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { AVATAR_MAX_BYTES, DISPLAY_NAME_MAX } from "@/lib/rules";
+import { AVATAR_MAX_BYTES, DISPLAY_NAME_MAX, AVATAR_BUCKET } from "@/lib/rules";
 
 export type ProfileFormLabels = {
   avatarType: string;
@@ -94,14 +94,14 @@ export function ProfileForm({ locale, userId, email, initialDisplayName, initial
       const ext = avatarFile.name.split(".").pop() || "jpg";
       const avatarPath = `${userId}/avatar-${Date.now()}.${ext}`;
       const { error: uploadError } = await supabase.storage
-        .from("avatars")
+        .from(AVATAR_BUCKET)
         .upload(avatarPath, avatarFile, { upsert: true });
       if (uploadError) {
         setError(uploadError.message || labels.error);
         setIsSaving(false);
         return;
       }
-      avatarUrlToSave = supabase.storage.from("avatars").getPublicUrl(avatarPath).data.publicUrl;
+      avatarUrlToSave = supabase.storage.from(AVATAR_BUCKET).getPublicUrl(avatarPath).data.publicUrl;
     }
 
 

@@ -4,7 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { canEditEvent } from "@/lib/cohosts";
 import { getEventChoices } from "@/lib/choices";
-import { CHOICE_CATEGORY_NAME_MAX, CHOICE_DETAIL_NAME_MAX, CHOICE_OPTION_LABEL_MAX } from "@/lib/rules";
+import { CHOICE_CATEGORY_NAME_MAX, CHOICE_DETAIL_NAME_MAX, CHOICE_OPTION_LABEL_MAX, CHOICE_MAX_CATEGORIES, CHOICE_MAX_OPTIONS, CHOICE_MAX_DETAILS, CHOICE_MAX_DETAIL_VALUES } from "@/lib/rules";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -16,10 +16,6 @@ type CategoryInput = { id?: unknown; name?: unknown; allowMultiple?: unknown; op
 type CleanDetail = { id?: string; name: string; required: boolean; values: { id?: string; label: string }[] };
 type CleanOption = { id?: string; label: string; details: CleanDetail[] };
 
-const MAX_CATEGORIES = 20;
-const MAX_OPTIONS = 50;
-const MAX_DETAILS = 10;
-const MAX_VALUES = 30;
 
 function getAdminClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -133,21 +129,21 @@ export async function PUT(request: Request, { params }: Props) {
         if (!detailName && values.length === 0) continue; // an empty detail row is ignored
         if (!detailName || detailName.length > CHOICE_DETAIL_NAME_MAX) return fail(`Every detail of "${label}" needs a name (up to ${CHOICE_DETAIL_NAME_MAX} characters).`);
         if (values.length === 0) return fail(`The detail "${detailName}" of "${label}" needs at least one choice.`);
-        if (values.length > MAX_VALUES) return fail(`A detail can have up to ${MAX_VALUES} choices.`);
+        if (values.length > CHOICE_MAX_DETAIL_VALUES) return fail(`A detail can have up to ${CHOICE_MAX_DETAIL_VALUES} choices.`);
         if (seenDetails.has(detailName.toLowerCase())) return fail(`"${label}" has the detail "${detailName}" twice.`);
         seenDetails.add(detailName.toLowerCase());
         details.push({ id: typeof detail.id === "string" ? detail.id : undefined, name: detailName, required: detail.required === true, values });
       }
-      if (details.length > MAX_DETAILS) return fail(`An option can have up to ${MAX_DETAILS} details.`);
+      if (details.length > CHOICE_MAX_DETAILS) return fail(`An option can have up to ${CHOICE_MAX_DETAILS} details.`);
       options.push({ id: typeof option.id === "string" ? option.id : undefined, label, details });
     }
     if (!name && options.length === 0) continue; // an empty category row is ignored
     if (!name || name.length > CHOICE_CATEGORY_NAME_MAX) return fail(`Every category needs a name (up to ${CHOICE_CATEGORY_NAME_MAX} characters).`);
     if (options.length === 0) return fail(`"${name}" needs at least one option.`);
-    if (options.length > MAX_OPTIONS) return fail(`"${name}" can have up to ${MAX_OPTIONS} options.`);
+    if (options.length > CHOICE_MAX_OPTIONS) return fail(`"${name}" can have up to ${CHOICE_MAX_OPTIONS} options.`);
     cleaned.push({ id: typeof category.id === "string" ? category.id : undefined, name, allowMultiple: category.allowMultiple === true, options });
   }
-  if (cleaned.length > MAX_CATEGORIES) return fail(`You can have up to ${MAX_CATEGORIES} categories.`);
+  if (cleaned.length > CHOICE_MAX_CATEGORIES) return fail(`You can have up to ${CHOICE_MAX_CATEGORIES} categories.`);
 
   let cutoffAt: string | null = null;
   if (typeof body.cutoffAt === "string" && body.cutoffAt) {

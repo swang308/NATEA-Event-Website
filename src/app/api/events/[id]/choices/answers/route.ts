@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { getEventChoices } from "@/lib/choices";
-import { CHOICE_NOTE_MAX } from "@/lib/rules";
+import { CHOICE_NOTE_MAX, ATTENDING_STATUSES } from "@/lib/rules";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -38,7 +38,7 @@ export async function PUT(request: Request, { params }: Props) {
   if (!event || event.status !== "published") return fail("Event not found", 404);
 
   const { data: rsvp } = await admin.from("rsvps").select("id, payment_status, plus_ones").eq("event_id", eventId).eq("user_id", user.id).maybeSingle();
-  if (!rsvp || !["paid", "free"].includes(rsvp.payment_status)) return fail("This form is only for people who have paid or have a free spot.", 403);
+  if (!rsvp || !ATTENDING_STATUSES.includes(rsvp.payment_status)) return fail("This form is only for people who have paid or have a free spot.", 403);
 
   if (event.choices_cutoff_at && new Date(event.choices_cutoff_at) <= new Date()) return fail("The deadline for changing picks has passed.", 403);
 

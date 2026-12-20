@@ -15,7 +15,7 @@ import { UnpaidList, type UnpaidListLabels } from "@/components/UnpaidList";
 import { PhotoUploader, type PhotoUploaderLabels } from "@/components/PhotoUploader";
 import { loadPhotos, PHOTO_LIMIT, photoUploadWindow } from "@/lib/photos";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
-import { TIME_ZONE } from "@/lib/rules";
+import { TIME_ZONE, ATTENDING_STATUSES } from "@/lib/rules";
 
 type Props = { params: Promise<{ locale: string }>; searchParams: Promise<{ tab?: string }> };
 
@@ -140,7 +140,7 @@ export default async function MyEventsPage({ params, searchParams }: Props) {
 
   const renderChoices = (row: { event_id: string; payment_status: string }) => {
     const info = choiceInfo.get(row.event_id);
-    if (!info || !["paid", "free"].includes(row.payment_status)) return null;
+    if (!info || !ATTENDING_STATUSES.includes(row.payment_status)) return null;
     const needsAction = !info.closed && info.status !== "done";
     const tone = info.status === "done" ? "border-green-200 bg-green-50" : info.closed ? "border-line bg-bg2" : "border-amber-300 bg-amber-50";
     const statusText = info.status === "done" ? t("choicesDone") : info.closed ? t("choicesMissed") : info.status === "partial" ? t("choicesPartial", { done: info.answered, total: info.needed }) : t("choicesTodo");
@@ -302,7 +302,7 @@ export default async function MyEventsPage({ params, searchParams }: Props) {
   // Photos: after an event I attended ends, I can upload up to 10 photos here (for 30 days).
   const photoWindows = new Map<string, ReturnType<typeof photoUploadWindow>>();
   for (const rsvp of goingList) {
-    if (!["paid", "free"].includes(rsvp.payment_status)) continue;
+    if (!ATTENDING_STATUSES.includes(rsvp.payment_status)) continue;
     const info = (Array.isArray(rsvp.events) ? rsvp.events[0] : rsvp.events) as { starts_at?: string; ends_at?: string | null } | null;
     if (!info?.starts_at) continue;
     const uploadWindow = photoUploadWindow({ starts_at: info.starts_at, ends_at: info.ends_at ?? null }, now);
@@ -332,7 +332,7 @@ export default async function MyEventsPage({ params, searchParams }: Props) {
   };
   const goingToDo = goingList.filter((rsvp) => {
     const info = choiceInfo.get(rsvp.event_id);
-    return Boolean(info && ["paid", "free"].includes(rsvp.payment_status) && !info.closed && info.status !== "done");
+    return Boolean(info && ATTENDING_STATUSES.includes(rsvp.payment_status) && !info.closed && info.status !== "done");
   }).length;
   // Things waiting for the organizer: e-Transfers to confirm and refund requests (only for events they created).
   const createdIds = new Set(createdEvents.map((event) => event.id));

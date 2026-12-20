@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getEventChoices, type ChoiceCategory } from "@/lib/choices";
+import { ATTENDING_STATUSES } from "@/lib/rules";
 
 export type ResultPerson = {
   rsvpId: string;
@@ -43,7 +44,7 @@ export async function getChoiceResults(admin: SupabaseClient, eventId: string): 
     .from("rsvps")
     .select("id, user_id, plus_ones, plus_one_name, created_at")
     .eq("event_id", eventId)
-    .in("payment_status", ["paid", "free"])
+    .in("payment_status", ATTENDING_STATUSES)
     .order("created_at", { ascending: true });
   const rsvpList = rsvps ?? [];
 

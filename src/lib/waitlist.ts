@@ -16,6 +16,8 @@ export async function promoteNextWaitlisted(eventId: string) {
     .eq("id", eventId)
     .single();
   if (!event) return null;
+  // Once the event has started, nobody new gets a spot (a cancellation no longer moves the waitlist up).
+  if (new Date(event.starts_at) <= new Date()) return null;
 
   const { data: rsvps } = await admin
     .from("rsvps")

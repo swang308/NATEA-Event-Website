@@ -11,7 +11,7 @@ import { CohostManager, type CohostLabels } from "@/components/CohostManager";
 import { getEventHosts } from "@/lib/cohosts";
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { LINE_GROUP_URL, siteLink } from "@/lib/site";
-import { TIME_ZONE, DEFAULT_EVENT_LENGTH_MS } from "@/lib/rules";
+import { TIME_ZONE, DEFAULT_EVENT_LENGTH_MS, registrationClosed } from "@/lib/rules";
 
 export const instant = false;
 
@@ -55,6 +55,8 @@ export default async function EventDetailPage({ params }: Props) {
   const eventStart = new Date(event.starts_at);
   const paymentDeadline = event.payment_deadline ? new Date(event.payment_deadline) : null;
   const eventEnd = event.ends_at ? new Date(event.ends_at) : new Date(eventStart.getTime() + DEFAULT_EVENT_LENGTH_MS);
+  // After the event ends: no RSVP button, no guest option, no cancel, no payment box.
+  const eventEnded = eventEnd <= new Date();
   const calendarStart = eventStart.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   const calendarEnd = eventEnd.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   const endTime = new Intl.DateTimeFormat(locale === "zh-TW" ? "zh-TW" : "en-CA", {
@@ -123,14 +125,14 @@ export default async function EventDetailPage({ params }: Props) {
 
               <p className="mt-5 text-sm font-bold text-ink">{t("spots", { count: event.attendee_count, capacity: event.capacity })}</p>
               <div className="mt-2 h-2 overflow-hidden rounded-full bg-line"><div className="h-full rounded-full bg-teal" style={{ width: `${Math.min((event.attendee_count / event.capacity) * 100, 100)}%` }} /></div>
-              {isOrganizer ? <p className="mt-6 rounded-full bg-chip px-5 py-3.5 text-center font-bold text-muted">{t("youAreOrganizer")}</p> : user ? <RsvpButton eventId={id} isRsvped={Boolean(currentRsvp)} paymentStatus={currentRsvp?.payment_status ?? null} priceCents={event.price_cad * 100} initialPlusOnes={currentRsvp?.plus_ones ?? 0} initialPlusOneName={currentRsvp?.plus_one_name ?? null} isFull={isFull} seatsLeft={event.capacity - event.attendee_count} isWaitlisted={isWaitlisted} initialEtransferEmail={myProfile?.etransfer_email ?? null} labels={t.raw("rsvp") as never} />
+              {isOrganizer ? <p className="mt-6 rounded-full bg-chip px-5 py-3.5 text-center font-bold text-muted">{t("youAreOrganizer")}</p> : eventEnded ? <p className="mt-6 rounded-2xl bg-chip px-5 py-4 text-center font-bold text-muted">{t("eventEnded")}</p> : registrationClosed(event) && !currentRsvp && !isWaitlisted ? <p className="mt-6 rounded-full bg-chip px-5 py-3.5 text-center font-bold text-muted">{t("registrationClosed")}</p> : user ? <RsvpButton eventId={id} isRsvped={Boolean(currentRsvp)} paymentStatus={currentRsvp?.payment_status ?? null} priceCents={event.price_cad * 100} initialPlusOnes={currentRsvp?.plus_ones ?? 0} initialPlusOneName={currentRsvp?.plus_one_name ?? null} isFull={isFull} seatsLeft={event.capacity - event.attendee_count} isWaitlisted={isWaitlisted} initialEtransferEmail={myProfile?.etransfer_email ?? null} labels={t.raw("rsvp") as never} />
                 : <Link href={`/login?redirect=/events/${id}`} className="mt-6 inline-flex w-full justify-center rounded-full bg-teal px-5 py-3.5 font-bold text-white">{t("loginToRsvp")}</Link>}
               {canEdit && (
                 <Link href={`/events/${id}/edit`} className="mt-4 inline-flex w-full justify-center rounded-full border border-teal bg-white px-5 py-3 font-bold text-teal-d">
                   Edit event
                 </Link>
               )}
-              {!isOrganizer && currentRsvp && event.price_cad > 0 && currentRsvp.payment_status === "unpaid" && <div className="mt-6 space-y-4 border-t border-line pt-5">
+              {!isOrganizer && !eventEnded && currentRsvp && event.price_cad > 0 && currentRsvp.payment_status === "unpaid" && <div className="mt-6 space-y-4 border-t border-line pt-5">
                 <div className="rounded-2xl border border-line bg-white p-4">
                   <p className="text-sm font-bold text-ink">{t("payByEtransferTitle")}</p>
                   <p className="mt-2 text-sm leading-6 text-muted">{t("payment.instructions", { amount: `$${event.price_cad * (1 + (currentRsvp?.plus_ones ?? 0))} CAD`, email: event.etransfer_email || t("payment.emailMissing") })}</p>

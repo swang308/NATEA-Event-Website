@@ -650,6 +650,8 @@
     "empty": "No events are waiting for approval."
   },
   "EventDetail": {
+    "eventEnded": "This event has ended. We would love to see you next time!",
+    "registrationClosed": "Registration is closed",
     "organizers": "Organizers",
     "freeOrganizerNote": "This is a free event — no payment needed.",
     "total": "Total: {amount}",

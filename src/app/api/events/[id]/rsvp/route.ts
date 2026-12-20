@@ -4,7 +4,7 @@ import { sendRsvpConfirmationEmail, sendRefundRequestedEmail, sendRsvpCancelledE
 import { createClient as createAdminClient } from "@supabase/supabase-js";
 import { clearChoicesForRsvp } from "@/lib/choices";
 import { siteLink } from "@/lib/site";
-import { TIME_ZONE } from "@/lib/rules";
+import { TIME_ZONE, registrationClosed } from "@/lib/rules";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -53,6 +53,9 @@ export async function POST(request: Request, { params }: Props) {
     .single();
   if (eventError || !event || new Date(event.starts_at) <= new Date()) {
     return NextResponse.json({ error: "This event is not available for RSVP." }, { status: 400 });
+  }
+  if (registrationClosed(event)) {
+    return NextResponse.json({ error: "Registration is closed: the payment deadline has passed." }, { status: 400 });
   }
 
   // Count with the admin client (bypasses RLS) so the count sees ALL

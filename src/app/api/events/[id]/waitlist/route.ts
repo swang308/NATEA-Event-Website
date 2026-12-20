@@ -1,3 +1,4 @@
+import { registrationClosed } from "@/lib/rules";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,12 +16,15 @@ export async function POST(request: Request, { params }: Props) {
 
   const { data: event, error: eventError } = await supabase
     .from("events")
-    .select("id, capacity, starts_at, status")
+    .select("id, capacity, starts_at, status, price_cad, payment_deadline")
     .eq("id", id)
     .eq("status", "published")
     .single();
   if (eventError || !event || new Date(event.starts_at) <= new Date()) {
     return NextResponse.json({ error: "This event is not available." }, { status: 400 });
+  }
+  if (registrationClosed(event)) {
+    return NextResponse.json({ error: "Registration is closed: the payment deadline has passed." }, { status: 400 });
   }
 
   const { data: existingRsvp } = await supabase

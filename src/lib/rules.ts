@@ -19,6 +19,12 @@ export const DISPLAY_NAME_MAX = 100;
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 
 // Daily reminder emails (the cron runs once a day, so the window must be longer than a day)
+// New RSVPs close when the event starts, and (for paid events) when the payment deadline passes.
+export function registrationClosed(event: { starts_at: string; price_cad: number; payment_deadline?: string | null }, now = new Date()): boolean {
+  if (new Date(event.starts_at) <= now) return true;
+  return event.price_cad > 0 && Boolean(event.payment_deadline) && new Date(event.payment_deadline as string) <= now;
+}
+
 export const REMINDER_WINDOW_MS = 48 * HOUR;
 
 // Organizer's "Remind unpaid people" email: wait at least this long between sends

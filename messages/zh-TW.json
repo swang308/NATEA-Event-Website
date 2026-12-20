@@ -650,6 +650,8 @@
     "empty": "目前沒有等待審核的活動。"
   },
   "EventDetail": {
+    "eventEnded": "這場活動已經結束，期待下次見到你！",
+    "registrationClosed": "報名已截止",
     "organizers": "主辦人",
     "freeOrganizerNote": "這是免費活動，不需要付款。",
     "total": "總計：{amount}",

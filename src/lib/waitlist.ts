@@ -2,7 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { sendWaitlistPromotedEmail } from "@/lib/brevo";
 import { clearChoicesForRsvp } from "@/lib/choices";
 import { siteLink } from "@/lib/site";
-import { TIME_ZONE } from "@/lib/rules";
+import { TIME_ZONE, registrationClosed } from "@/lib/rules";
 
 export async function promoteNextWaitlisted(eventId: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -12,12 +12,12 @@ export async function promoteNextWaitlisted(eventId: string) {
 
   const { data: event } = await admin
     .from("events")
-    .select("id, title, location, location_type, price_cad, capacity, starts_at")
+    .select("id, title, location, location_type, price_cad, capacity, starts_at, payment_deadline")
     .eq("id", eventId)
     .single();
   if (!event) return null;
-  // Once the event has started, nobody new gets a spot (a cancellation no longer moves the waitlist up).
-  if (new Date(event.starts_at) <= new Date()) return null;
+  // Once registration is closed (event started, or payment deadline passed), nobody new gets a spot.
+  if (registrationClosed(event)) return null;
 
   const { data: rsvps } = await admin
     .from("rsvps")
